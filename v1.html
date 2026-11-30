@@ -5381,94 +5381,35 @@ function renderHaponCorr() {
 // leads convertidos pela propria corretora, leads convertidos pelo time interno (FABIO+JOSY+Adm.)]; meses[M].d = Interno por dia.
 // Bloco SEPARADO do HAPON_FRONT (mesmo desenho do HAPON_DDD): so' ENVOLVE renderHaponCorr e acrescenta secao/linha DEPOIS dela; nao altera a
 // tabela "Metricas por corretora". Sem HAPON_CONV para o mes, a secao some e a tabela de leads por dia fica como estava.
-let hapConvOrdem = "", hapConvAberto = true;
-function hapConvOrdena(k) { hapConvOrdem = hapConvOrdem === k ? "" : k; renderHapConv(); }
-function hapConvAbre() {
-  hapConvAberto = !hapConvAberto;
-  document.querySelectorAll("#hpCvTb tr.hp-cv-ch").forEach(r => { r.style.display = hapConvAberto ? "" : "none"; });
-  const c = document.getElementById("hpCvCaret"); if (c) c.textContent = hapConvAberto ? "▾" : "▸";
-}
 // 26/11/2026 (subaba "Campanhas e Leads"): cada secao ganhou um GRAFICO no topo (barras em vez de matriz de colunas); a tabela completa e as notas
 // ficam atras de "Ver tabela e notas". Os numeros sao os mesmos da tabela (mesmos dados, mesmo filtro de corretora).
-const CV_COR = ["#3D65E7", "#FF8800", "#1D9E75", "#94a3b8"], CV_NOMES = ["Própria corretora", "FABIO", "JOSY", "Outros"];
-const RV_COR = ["#3D65E7", "#8aa3f0", "#c7d3fb", "#1D9E75", "#94a3b8", "#d5dbe6"];
-let hapConvTab = { Cv: false, Rv: false, Cp: false };
+// 30/11/2026 (David): a subaba "Campanhas e Leads" ficou SO com as campanhas -- "Lead x venda" e "De onde vem as vendas" SAIRAM da pagina (o payload
+// HAPON_CONV segue com g/w/rev). Nova subaba "Cohort" (renderHapCoh): matriz mes do lead x mes da venda, so' corretoras HapON (dado = HAPON_COHORT).
+let hapConvTab = { Cp: false, Cd: true };        // 30/11/2026 (David): a tabela da "Campanha por dia" abre expandida
 function hapConvVerTab(k) { hapConvTab[k] = !hapConvTab[k]; hapConvTabSync(k); }
 function hapConvTabSync(k) {
   const w = document.getElementById("hp" + k + "TabWrap"), b = document.getElementById("hp" + k + "TabBtn");
   if (w) w.style.display = hapConvTab[k] ? "" : "none";
-  if (b) b.textContent = hapConvTab[k] ? "Ocultar tabela e notas ▴" : "Ver tabela e notas ▾";
+  const t = k === "Cd" ? "tabela" : "tabela e notas";
+  if (b) b.textContent = hapConvTab[k] ? "Ocultar " + t + " ▴" : "Ver " + t + " ▾";
 }
 function hapConvCss2() {
   if (document.getElementById("hpConvCss2")) return;
   const st = document.createElement("style"); st.id = "hpConvCss2";
-  st.textContent = "#haponPanel .cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 18px}" +
-    "#haponPanel .cv-k{background:#f6f8fc;border-radius:8px;padding:10px 14px}#haponPanel .cv-k b{display:block;font-size:22px;font-weight:800;color:#0F297B;letter-spacing:-.3px}" +
-    "#haponPanel .cv-k span{font-size:11.5px;color:#64748b}#haponPanel .cv-k i{display:block;font-style:normal;font-size:10.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;font-weight:700;margin-bottom:1px}" +
-    "#haponPanel .cv-t{font-size:14px;font-weight:700;color:#0F297B;margin:2px 0 2px}#haponPanel .cv-sub{font-size:12px;color:#64748b;margin-bottom:4px}" +
+  st.textContent = "#haponPanel .cv-t{font-size:14px;font-weight:700;color:#0F297B;margin:2px 0 2px}#haponPanel .cv-sub{font-size:12px;color:#64748b;margin-bottom:4px}" +
     "#haponPanel .cv-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#64748b;margin:6px 0 10px}#haponPanel .cv-leg span{display:inline-flex;align-items:center;gap:5px}" +
     "#haponPanel .cv-leg u{display:inline-block;width:10px;height:10px;border-radius:2px;text-decoration:none}" +
-    "#haponPanel .cv-h,#haponPanel .cv-r{display:grid;grid-template-columns:150px minmax(0,1fr) 46px 54px;gap:10px;align-items:center}" +
-    "#haponPanel .cv-h{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;font-weight:700;padding-bottom:4px;border-bottom:1px solid #e3e8f0}" +
-    "#haponPanel .cv-r{padding:5px 0;font-size:13px;color:#1c2b4a;border-bottom:1px solid #f3f5fa}#haponPanel .cv-r.off{opacity:.35}#haponPanel .cv-r.int{border-top:2px solid #dfe5f5;margin-top:4px;padding-top:9px}" +
     "#haponPanel .cv-n{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#haponPanel .cv-v{text-align:right;color:#64748b}#haponPanel .cv-c{text-align:right;font-weight:700;color:#0F297B}" +
     "#haponPanel .cv-b{display:flex;gap:2px;height:16px;min-width:2px}#haponPanel .cv-b i{display:block;height:100%}#haponPanel .cv-b i:first-child{border-radius:4px 0 0 4px}#haponPanel .cv-b i:last-child{border-radius:0 4px 4px 0}" +
-    "#haponPanel .cv-wks{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px;align-items:end;border-bottom:1px solid #e3e8f0;margin-top:8px}" +
-    "#haponPanel .cv-wk{display:flex;gap:6px;align-items:flex-end;justify-content:center;height:140px}#haponPanel .cv-wk div{text-align:center;font-size:12px;color:#1c2b4a}#haponPanel .cv-wk div u{display:block;width:32px;border-radius:4px 4px 0 0;text-decoration:none;margin-top:2px}" +
-    "#haponPanel .cv-wkl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px;font-size:12px;color:#64748b;text-align:center;padding-top:4px}" +
     "#haponPanel .cv-cr{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.4fr) 50px minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;font-size:13px;color:#1c2b4a;border-bottom:1px solid #f3f5fa}" +
     "#haponPanel .cv-ch{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.4fr) 50px minmax(0,1fr);gap:10px;font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;font-weight:700;padding-bottom:4px;border-bottom:1px solid #e3e8f0}" +
     "#haponPanel .cv-cl{display:flex;align-items:center;gap:6px}#haponPanel .cv-cl em{font-style:normal;font-size:12px;color:#64748b;white-space:nowrap}" +
-    "#haponPanel .cv-tg{margin:14px 0 0}#haponPanel .cv-tg button{border:1px solid #cfd8ea;background:#fff;border-radius:7px;padding:6px 12px;font:600 12px inherit;color:#3D65E7;cursor:pointer}#haponPanel .cv-tg button:hover{background:#eef2fb}" +
-    "#haponPanel #hpCvNav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}#haponPanel #hpCvNav .seg{display:inline-flex;border:1px solid #cfd8ea;border-radius:7px;overflow:hidden;background:#fff}" +
-    "#haponPanel #hpCvNav .seg button{border:0;background:#fff;padding:7px 14px;font:600 12.5px inherit;color:#64748b;cursor:pointer}#haponPanel #hpCvNav .seg button+button{border-left:1px solid #cfd8ea}" +
-    "#haponPanel #hpCvNav .seg button.on{background:#3D65E7;color:#fff}#haponPanel #hpCvNav .seg button.sem{opacity:.4}#haponPanel #hpCvNav .dica{font-size:11.5px;color:#94a3b8}";
+    "#haponPanel .cv-tg{margin:14px 0 0}#haponPanel .cv-tg button{border:1px solid #cfd8ea;background:#fff;border-radius:7px;padding:6px 12px;font:600 12px inherit;color:#3D65E7;cursor:pointer}#haponPanel .cv-tg button:hover{background:#eef2fb}";
   document.head.appendChild(st);
 }
 const hapConvFiltrado = () => typeof hapSel !== "undefined" && Object.keys(hapSel).length > 0;   // corretora filtrada: o HapOn Interno some
-const cvK = (l, v, d) => '<div class="cv-k"><i>' + l + "</i><b>" + v + "</b><span>" + d + "</span></div>";
 const cvBar = (vals, cores, nomes, w) => '<div class="cv-b" style="width:' + Math.max(0.5, w).toFixed(1) + '%">' + vals.map((v, i) => v > 0 ? '<i style="flex:' + v + ";background:" + cores[i] + '" title="' + nomes[i] + ": " + hapFmt(v) + '"></i>' : "").join("") + "</div>";
 const cvLeg = (nomes, cores, extra) => '<div class="cv-leg">' + nomes.map((n, i) => '<span><u style="background:' + cores[i] + '"></u>' + n + "</span>").join("") + (extra || "") + "</div>";
-// Lead x venda: 4 numeros + barras de "quem vendeu" por corretora + coorte semanal em colunas
-function hapConvChartCv(mc, keys, g, gTot, on, C) {
-  const f = hapFmt, p1 = (a, b) => hapPct1(a, b) + "%";
-  let h = "";
-  if (gTot) {
-    const tm = gTot[4] + gTot[5];
-    h += '<div class="cv-kpis">' + cvK("Conversão direta", gTot[0] ? p1(gTot[1], gTot[0]) : "—", f(gTot[1]) + " de " + f(gTot[0]) + " leads") + cvK("Vidas vendidas", f(gTot[2]), "pelo telefone do lead") +
-      cvK("Time interno vendeu", gTot[2] ? p1(tm, gTot[2]) : "—", "FABIO + JOSY · " + f(tm) + " vidas") + cvK("Fecharam em até 7 dias", gTot[1] ? p1(gTot[9], gTot[1]) : "—", f(gTot[9]) + " de " + f(gTot[1]) + " convertidos") + "</div>";
-  }
-  const rows = keys.map(k => ({ n: HAP_NOME[k] || k, cor: HAP_COR[k] || "#999", a: g[k], off: !on(k) })).sort((x, y) => y.a[2] - x.a[2]);
-  const mx = Math.max(1, ...rows.map(r => r.a[2]), g.INTERNO ? g.INTERNO[2] : 0);
-  const row = (r, cls) => '<div class="cv-r' + (cls || "") + (r.off ? " off" : "") + '"><span class="cv-n" title="' + r.n + '"><i class="hp-sw" style="background:' + r.cor + '"></i>' + r.n + "</span>" +
-    cvBar([r.a[3], r.a[4], r.a[5], r.a[6]], CV_COR, CV_NOMES, 100 * r.a[2] / mx) + '<span class="cv-v">' + f(r.a[2]) + '</span><span class="cv-c" title="Leads com venda de mesmo telefone ÷ leads únicos">' + (r.a[0] ? p1(r.a[1], r.a[0]) : "—") + "</span></div>";
-  h += '<div class="cv-t">Quem vendeu o lead de cada corretora</div>' + cvLeg(CV_NOMES, CV_COR) +
-    '<div class="cv-h"><span>Corretora</span><span>Vidas vendidas, por quem vendeu</span><span style="text-align:right">Vidas</span><span style="text-align:right">Conv.</span></div>' + rows.map(r => row(r, "")).join("") +
-    (g.INTERNO && !hapConvFiltrado() ? row({ n: "HapOn Interno", cor: "#6c757d", a: g.INTERNO, off: false }, " int") : "");
-  if (mc.w && mc.w.length) {
-    const dia = C.vendasAte ? parseInt(String(C.vendasAte).slice(0, 2)) : 0, corrente = !!mc.rev;
-    const pc = r => [r[2] ? r[3] / r[2] : 0, r[5] ? r[6] / r[5] : 0];
-    const mxp = Math.max(0.0001, ...mc.w.map(r => Math.max(...pc(r))));
-    h += '<div class="cv-t" style="margin-top:20px">Conversão direta por semana de entrada do lead</div>' +
-      cvLeg(["Leads das corretoras", "HapOn Interno"], ["#3D65E7", "#FF8800"], corrente ? '<span style="color:#94a3b8">cores claras = lead ainda amadurecendo (menos de 7 dias de janela)</span>' : "") +
-      '<div class="cv-wks">' + mc.w.map(r => { const imat = corrente && dia && r[1] > dia - 7, v = pc(r); return '<div class="cv-wk">' + [[v[0], r[2], r[3], "#3D65E7"], [v[1], r[5], r[6], "#FF8800"]].map(q =>
-        '<div title="' + f(q[2]) + " de " + f(q[1]) + ' leads"><span>' + (q[1] ? p1(q[2], q[1]) : "—") + '</span><u style="height:' + Math.max(2, Math.round(110 * q[0] / mxp)) + "px;background:" + q[3] + ";opacity:" + (imat ? 0.4 : 1) + '"></u></div>').join("") + "</div>"; }).join("") + "</div>" +
-      '<div class="cv-wkl">' + mc.w.map(r => "<span>Dias " + r[0] + " a " + r[1] + "</span>").join("") + "</div>";
-  }
-  return h;
-}
-// De onde vem a venda: barra 100% por corretora (lead do mes | do mes anterior | antes | GUP | sem lead | sem telefone)
-function hapConvChartRv(rv, keys, on, tot, ab) {
-  const f = hapFmt, base = tot[0] - tot[1];
-  const nomes = ["Lead de " + ab(rv.m[0]), "Lead de " + ab(rv.m[1]), ab(rv.m[2]) + " e antes", "Leads GUP", "Sem lead", "Sem telefone"];
-  const ord = a => [a[2], a[3], a[4], a[5], a[6], a[1]];
-  const rows = keys.map(k => ({ n: HAP_NOME[k] || k, cor: HAP_COR[k] || "#999", a: rv.g[k], off: !on(k) })).sort((x, y) => y.a[0] - x.a[0]);
-  return '<div class="cv-t">Qual era o lead de cada venda · ' + f(tot[0]) + " vidas</div>" +
-    '<div class="cv-sub">' + (base > 0 ? "<b>" + hapPct1(tot[2] + tot[3] + tot[4], base) + "%</b> das vidas com telefone têm lead no portal com o mesmo telefone" : "Sem vidas com telefone no período") + "</div>" + cvLeg(nomes, RV_COR) +
-    '<div class="cv-h" style="grid-template-columns:150px minmax(0,1fr) 46px"><span>Corretora</span><span>Origem da venda (100% das vidas)</span><span style="text-align:right">Vidas</span></div>' +
-    rows.map(r => '<div class="cv-r' + (r.off ? " off" : "") + '" style="grid-template-columns:150px minmax(0,1fr) 46px"><span class="cv-n" title="' + r.n + '"><i class="hp-sw" style="background:' + r.cor + '"></i>' + r.n + "</span>" +
-      cvBar(ord(r.a), RV_COR, nomes, 100) + '<span class="cv-v">' + f(r.a[0]) + "</span></div>").join("");
-}
 // Campanhas: barras de leads + conversao direta + vidas (corretora x interno)
 function hapConvChartCp(cp, t, MIN) {
   const f = hapFmt, nm = s => s.replace(/^Hapvida - /, "").replace(/^Notredame - /, "NotreDame · ").replace(/ - /g, " · ");
@@ -5480,154 +5421,168 @@ function hapConvChartCp(cp, t, MIN) {
     cp.map(r => { const v = r[9] + r[10]; return '<div class="cv-cr"><span class="cv-n" title="' + r[0] + '">' + nm(r[0]) + '</span><div class="cv-cl"><div class="cv-b" style="width:' + Math.max(1, 78 * r[3] / mxL).toFixed(1) + '%"><i style="flex:1;background:#3D65E7"></i></div><em>' + f(r[3]) + '</em></div>' +
       '<span class="cv-c">' + cv(r) + '</span><div class="cv-cl">' + (v ? cvBar([r[9], r[10]], ["#9db2f3", "#FF8800"], ["Vidas corretora", "Vidas interno"], 70 * v / mxV) : "") + "<em>" + (v ? f(v) : "–") + "</em></div></div>"; }).join("");
 }
-function hapConvMesNome(k) { return (typeof HAP_MES_ROTULO !== "undefined" && HAP_MES_ROTULO[k]) || k; }
-function renderHapConv() {
-  const ref = document.getElementById("hpLdSec");
-  if (!ref) return;
-  let sec = document.getElementById("hpCvSec");
-  if (!sec) {
-    sec = document.createElement("div");
-    sec.className = "chart-grid-2";
-    sec.id = "hpCvSec";
-    sec.innerHTML = '<div class="chart-card full"><div class="ppo-card-head"><div class="chart-title" id="hpCvTitle" style="margin-bottom:0">🔗 Lead × venda</div></div>' +
-      '<div id="hpCvChart"></div><div class="cv-tg"><button type="button" id="hpCvTabBtn" onclick="hapConvVerTab(\'Cv\')"></button></div><div id="hpCvTabWrap" style="display:none">' +
-      '<div style="overflow-x:auto;margin-top:12px"><table class="hp-tb" id="hpCvTab"><thead id="hpCvHead"></thead><tbody id="hpCvTb"></tbody></table></div>' +
-      '<div id="hpCvWk" style="display:none"><div class="hp-orc-tit" style="margin-top:18px">Conversão por semana de entrada do lead</div>' +
-      '<div style="overflow-x:auto"><table class="hp-tb" id="hpCvWkTab"><thead id="hpCvWkHead"></thead><tbody id="hpCvWkTb"></tbody></table></div></div>' +
-      '<div class="hp-nota" id="hpCvNota" style="margin:8px 0 0"></div></div></div>';
-    ref.parentNode.insertBefore(sec, ref.nextSibling);
-  }
-  hapConvCss2();
-  if (!document.getElementById("hpConvCss")) {
-    const st = document.createElement("style"); st.id = "hpConvCss";
-    st.textContent = "#haponPanel #hpCvSec .hp-tb th, #haponPanel #hpCvSec .hp-tb td { white-space:nowrap; padding-left:7px; padding-right:7px; } #haponPanel #hpCvSec .hp-cv-sep { border-left:1px solid #dfe5f5; } " +
-      "#haponPanel #hpCvSec .hp-tb th.hp-cv-g { text-align:center; color:#1539AA; border-bottom:1px solid #c9d3ee; } " +
-      "#haponPanel #hpCvTb tr.hp-cv-grp td { background:#f6f8fe !important; font-weight:600 !important; cursor:pointer; } " +
-      "#haponPanel #hpCvTb tr.hp-cv-int td { border-top:2px solid #dfe5f5; background:#fafbfe !important; font-weight:400 !important; } " +
-      "#haponPanel #hpCvTb tr.hp-cv-ch td:first-child { padding-left:22px; } #haponPanel #hpCvTb tr.off td { opacity:.35; } " +
-      "#haponPanel #hpCvSec .hp-tb td:first-child, #haponPanel #hpCvSec .hp-tb thead th:first-child { position:sticky; left:0; z-index:1; background:#fff; }";
-    document.head.appendChild(st);
-  }
-  const C = (typeof HAPON_CONV !== "undefined" && HAPON_CONV && HAPON_CONV.meses) ? HAPON_CONV : null;
-  const key = String(mesAtivo).toUpperCase();
-  const mc = C ? C.meses[key] : null;
-  const mesNome = (typeof CONFIG !== "undefined" && CONFIG && CONFIG.mesLabel) ? CONFIG.mesLabel : hapConvMesNome(key);
-  if (!mc || ref.style.display === "none") { sec.style.display = "none"; return; }
-  sec.style.display = "";
-  document.getElementById("hpCvTitle").textContent = "🔗 Lead × venda (mesmo telefone) · " + mesNome;
-  const g = mc.g || {};
-  const L = (typeof HAPON_LEADS !== "undefined" && HAPON_LEADS && HAPON_LEADS.escopo) ? HAPON_LEADS.escopo : [];
-  const keys = L.filter(k => g[k]).concat(Object.keys(g).filter(k => k !== "INTERNO" && !L.includes(k)));
-  const on = k => (typeof hapOn === "function" ? hapOn(k) : true);
-  const sel = keys.filter(on), gs = sel.map(k => g[k]);
-  const gTot = gs.length ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => gs.reduce((s, a) => s + (a[i] || 0), 0)) : null;
-  const razao = (a, i) => (a && a[0]) ? a[i] / a[0] : null;                  // i=1 direta | 7 pela corretora | 8 pelo time interno
-  const maxD = Math.max(0.0001, ...keys.map(k => razao(g[k], 1) || 0), razao(g.INTERNO, 1) || 0, razao(gTot, 1) || 0);
-  const flagP = mc.desde ? ' <span style="color:#FF8800">◆</span>' : "", tipP = mc.desde ? " ◆ Neste mês só entram os leads desde " + mc.desde + " (início do export do portal)." : "";
-  const z = n => n ? hapFmt(n) : '<span style="color:#ccc">–</span>';
-  const pct = (a, i) => razao(a, i) === null ? "—" : hapPct1(a[i], a[0]) + "%";
-  const barD = a => razao(a, 1) === null ? "—" : '<span class="hp-cb" style="width:' + Math.round(48 * razao(a, 1) / maxD) + "px;background:#1D9E75\"></span>" + hapPct1(a[1], a[0]) + "%";
-  const tipD = a => ' title="' + hapFmt(a[1]) + " de " + hapFmt(a[0]) + ' leads com venda de mesmo telefone"';
-  const cel = (a, semCorretora) => '<td>' + hapFmt(a[0]) + "</td><td>" + z(a[1]) + '</td><td class="hp-cv-sep">' + hapFmt(a[2]) + "</td><td>" + (semCorretora ? '<span style="color:#ccc">—</span>' : z(a[3])) + "</td><td>" + z(a[4]) + "</td><td>" + z(a[5]) + "</td><td>" + z(a[6]) + "</td>" +
-    '<td class="hp-cv-sep"' + tipD(a) + ">" + barD(a) + '</td><td style="color:#2a78d6">' + (semCorretora ? "—" : pct(a, 7)) + '</td><td style="color:#d9531e">' + pct(a, 8) + '</td><td title="Leads que converteram em até 7 dias do lead">' + z(a[9]) + "</td>";
-  const seta = k => hapConvOrdem === k ? " ▾" : "";
-  const th = (h, o) => "<th" + (o && o.sep ? ' class="hp-cv-sep"' : "") + (o && o.t ? ' title="' + o.t + '"' : "") + (o && o.k ? ' style="cursor:pointer" onclick="hapConvOrdena(\'' + o.k + '\')"' : "") + ">" + h + "</th>";
-  document.getElementById("hpCvHead").innerHTML =
-    '<tr><th rowspan="2">Corretora</th><th rowspan="2" title="Leads únicos do mês: telefone contado uma vez por corretora">Leads únicos</th><th rowspan="2" title="Leads únicos com pelo menos uma venda de mesmo telefone">Leads convertidos</th><th colspan="5" class="hp-cv-g hp-cv-sep">Vidas diretas · quem vendeu</th><th colspan="4" class="hp-cv-g hp-cv-sep">Conversão do lead</th></tr><tr>' +
-    th("Total", { sep: 1, t: "Vidas cujo telefone de contato é o mesmo de um lead (cadastro no mesmo dia ou depois do lead), vendidas por qualquer time. Cada vida conta para o lead mais recente. = soma das 4 colunas seguintes." }) +
-    th("Corretora", { t: "Vendidas pela própria corretora que recebeu o lead" }) + th("FABIO", { t: "Vendidas pelo time FABIO (inclui Actionline)" }) + th("JOSY", { t: "Vendidas pelo time JOSY" }) +
-    th("Outros", { t: "Vendidas por outra corretora HapON ou pelo Administrativo" }) +
-    th("Direta" + flagP + seta("d"), { sep: 1, k: "d", t: "Leads únicos com pelo menos uma venda de mesmo telefone, de qualquer time ÷ leads únicos. Clique para ordenar." + tipP }) +
-    th('<span style="color:#2a78d6">Pela corretora</span>' + seta("c"), { k: "c", t: "Leads com venda da PRÓPRIA corretora ÷ leads únicos. Clique para ordenar." }) +
-    th('<span style="color:#d9531e">Pelo time interno</span>' + seta("i"), { k: "i", t: "Leads com venda do TIME INTERNO (FABIO, JOSY ou Administrativo) ÷ leads únicos. Um lead vendido pelos dois lados entra nas duas. Clique para ordenar." }) +
-    th("Em até 7 dias", { t: "Leads que converteram em até 7 dias do lead (mesma contagem de Leads convertidos, só os rápidos)" }) + "</tr>";
-  const idx = { d: 1, c: 7, i: 8 }[hapConvOrdem];
-  const ord = idx ? keys.slice().sort((a, b) => (razao(g[b], idx) === null ? -1 : razao(g[b], idx)) - (razao(g[a], idx) === null ? -1 : razao(g[a], idx))) : keys;
-  let b = '<tr class="hp-cv-grp" onclick="hapConvAbre()"><td><span id="hpCvCaret" style="display:inline-block;width:14px;color:#1539AA">' + (hapConvAberto ? "▾" : "▸") + "</span>HapON corretoras" +
-    ' <span style="font-weight:400;color:#888;font-size:11px">(' + sel.length + ")</span></td>" + (gTot ? cel(gTot, false) : "<td>—</td>".repeat(9)) + "</tr>";
-  ord.forEach(k => {
-    const dot = '<i class="hp-sw" style="background:' + (HAP_COR[k] || "#999") + '"></i>';
-    b += '<tr class="hp-cv-ch' + (on(k) ? "" : " off") + '"' + (hapConvAberto ? "" : ' style="display:none"') + "><td>" + dot + (HAP_NOME[k] || k) + "</td>" + cel(g[k], false) + "</tr>";
-  });
-  if (g.INTERNO && !hapConvFiltrado()) b += '<tr class="hp-cv-int"><td title="Leads do Notre Dame no portal NDI: ficam fora da contagem das corretoras acima' + tipP + '"><i class="hp-sw" style="background:#6c757d"></i>HapOn Interno' + flagP + "</td>" + cel(g.INTERNO, true) + "</tr>";
-  document.getElementById("hpCvTb").innerHTML = b;
-  // coorte por semana de entrada do lead (so' mes inteiro): amadurecimento + velocidade
-  const wk = document.getElementById("hpCvWk");
-  if (mc.w && mc.w.length) {
-    wk.style.display = "";
-    const c3 = a => '<td class="hp-cv-sep">' + hapFmt(a[0]) + "</td><td>" + z(a[1]) + "</td><td>" + (a[0] ? hapPct1(a[1], a[0]) + "%" : "—") + "</td><td>" + z(a[2]) + "</td>";
-    document.getElementById("hpCvWkHead").innerHTML = '<tr><th rowspan="2">Semana de entrada</th><th colspan="4" class="hp-cv-g hp-cv-sep">HapON corretoras</th><th colspan="4" class="hp-cv-g hp-cv-sep">HapOn Interno</th></tr><tr>' +
-      ["Leads", "Convertidos", "Conv. direta", "Em até 7 dias", "Leads", "Convertidos", "Conv. direta", "Em até 7 dias"].map((h, i) => "<th" + (i % 4 === 0 ? ' class="hp-cv-sep"' : "") + ">" + h + "</th>").join("") + "</tr>";
-    document.getElementById("hpCvWkTb").innerHTML = mc.w.map(r => "<tr><td>Dias " + r[0] + " a " + r[1] + "</td>" + c3([r[2], r[3], r[4]]) + c3([r[5], r[6], r[7]]) + "</tr>").join("");
-  } else wk.style.display = "none";
-  document.getElementById("hpCvChart").innerHTML = hapConvChartCv(mc, keys, g, gTot, on, C);
-  hapConvTabSync("Cv");
-  document.getElementById("hpCvNota").innerHTML =
-    "<b>Lead × venda pelo mesmo telefone</b>: a vida é ligada ao lead pelo telefone (contato da venda × telefone do lead), com cadastro no mesmo dia ou depois do lead, até " + (C.vendasAte || "?") +
-    "; cada vida conta para o lead mais recente, então nenhuma é contada duas vezes. <b>Vidas diretas</b> = vendidas por <b>qualquer time</b>, separadas em <b>Corretora</b> (a própria), <b>FABIO</b>, <b>JOSY</b> e <b>Outros</b> (outra corretora HapON e Administrativo) — por isso podem passar das Vidas da tabela \"Métricas por corretora\", que contam só as vendas das áreas da corretora. " +
-    "<b>Direta</b> = leads únicos com venda ÷ leads únicos; <b>Pela corretora</b> e <b>Pelo time interno</b> contam só os leads vendidos por cada lado (FABIO + JOSY + Administrativo), e um lead vendido pelos dois entra nas duas. Só ~" + (C.casadas ? Math.round(100 * C.casadas.vidasComLead / C.casadas.vidasComTelefone) : "?") +
-    "% das vidas do período casam com um lead (o cliente costuma comprar com outro telefone) e leads recentes ainda não amadureceram. " +
-    "<b>HapOn Interno</b> = leads do Notre Dame (fora da conta das corretoras). Segue o filtro de corretora (o Interno não é chip)." +
-    (mc.desde ? " <b>Em " + hapConvMesNome(key) + " o cruzamento usa só os leads desde " + mc.desde + "</b> (início do export do portal)." : "");
+// 30/11/2026 (David): "Leads e vendas por campanha" virou DOIS blocos com o mesmo desenho -- HapON Corretoras (leads das corretoras + vidas vendidas por elas) e
+// HapOn Interno (leads do Notre Dame + vidas vendidas pelo time interno). Dado = HAPON_CAMPLADOS (hapon_camp_lados.py); sem o payload do mes, cai no grafico antigo.
+function hapConvCss3() {
+  if (document.getElementById("hpConvCss3")) return;
+  const st = document.createElement("style"); st.id = "hpConvCss3";
+  st.textContent = "#haponPanel .cl-blk{border:1px solid #e3e8f0;border-radius:10px;padding:12px 16px 8px;margin:0 0 14px}" +
+    "#haponPanel .cl-kp{display:flex;flex-wrap:wrap;gap:6px 28px;margin:8px 0 10px}#haponPanel .cl-kp i{display:block;font-style:normal;font-size:10.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;font-weight:700}" +
+    "#haponPanel .cl-kp b{display:block;font-size:20px;font-weight:800;color:#0F297B;letter-spacing:-.3px}" +
+    "#haponPanel .cl-h,#haponPanel .cl-r{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,1fr) 56px;gap:10px;align-items:center}" +
+    "#haponPanel .cl-h{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;font-weight:700;padding-bottom:4px;border-bottom:1px solid #e3e8f0}" +
+    "#haponPanel .cl-r{padding:5px 0;font-size:13px;color:#1c2b4a;border-bottom:1px solid #f3f5fa}#haponPanel .cl-r:last-child{border-bottom:0}" +
+    "#haponPanel .cl-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#haponPanel .cl-b{display:flex;align-items:center;gap:6px;font-size:12px;color:#64748b}" +
+    "#haponPanel .cl-b u{display:block;height:14px;border-radius:3px;text-decoration:none;min-width:2px}#haponPanel .cl-p{text-align:right;font-weight:700;color:#0F297B}";
+  document.head.appendChild(st);
 }
-// ---- "De onde vem a venda" (visao REVERSA, mes corrente): de onde veio o lead de cada vida vendida pelas corretoras --------------------------
-// Dado = HAPON_CONV.meses[M].rev = {mes, ate, m:[mes, mes-1, mes-2], ini, g:{CORRETORA: [vidas, sem telefone, lead do mes, lead do mes anterior,
-// lead de 2 meses antes ou mais, so' no GUP, sem lead]}}. Segue o filtro de corretora; so' existe para o mes corrente.
-function renderHapRv() {
-  const ref = document.getElementById("hpCvSec") || document.getElementById("hpLdSec");
-  if (!ref) return;
-  let sec = document.getElementById("hpRvSec");
-  if (!sec) {
-    sec = document.createElement("div");
-    sec.className = "chart-grid-2";
-    sec.id = "hpRvSec";
-    sec.innerHTML = '<div class="chart-card full"><div class="ppo-card-head"><div class="chart-title" id="hpRvTitle" style="margin-bottom:0">↩ De onde vêm as vendas</div></div>' +
-      '<div id="hpRvChart"></div><div class="cv-tg"><button type="button" id="hpRvTabBtn" onclick="hapConvVerTab(\'Rv\')"></button></div><div id="hpRvTabWrap" style="display:none">' +
-      '<div style="overflow-x:auto;margin-top:12px"><table class="hp-tb" id="hpRvTab"><thead id="hpRvHead"></thead><tbody id="hpRvTb"></tbody></table></div>' +
-      '<div class="hp-nota" id="hpRvNota" style="margin:8px 0 0"></div></div></div>';
-    ref.parentNode.insertBefore(sec, ref.nextSibling);
-  }
+function hapConvChartLados(mk) {
+  const CL = (typeof HAPON_CAMPLADOS !== "undefined" && HAPON_CAMPLADOS && HAPON_CAMPLADOS.meses) ? HAPON_CAMPLADOS : null;
+  const m = CL ? CL.meses[mk] : null;
+  if (!m || !m.cor || !m.int) return null;
+  hapConvCss3();
+  const f = hapFmt, nm = s => s.replace(/^Hapvida - /, "").replace(/^Notredame - /, "NotreDame · ").replace(/ - /g, " · ");
+  const bloco = (tit, sub, rows, c1, c2) => {
+    const L = rows.reduce((s, r) => s + r[1], 0), V = rows.reduce((s, r) => s + r[2], 0);
+    const mxL = Math.max(1, ...rows.map(r => r[1])), mxV = Math.max(1, ...rows.map(r => r[2]));
+    return '<div class="cl-blk"><div class="cv-t">' + tit + '</div><div class="cv-sub">' + sub + "</div>" +
+      '<div class="cl-kp"><div><i>Leads</i><b>' + f(L) + "</b></div><div><i>Vidas realizadas</i><b>" + f(V) + "</b></div><div><i>Vidas por 100 leads</i><b>" + (L ? (100 * V / L).toFixed(1).replace(".", ",") : "—") + "</b></div></div>" +
+      '<div class="cl-h"><span>Campanha</span><span>Leads</span><span>Vidas realizadas</span><span style="text-align:right">Por 100</span></div>' +
+      rows.map(r => '<div class="cl-r"><span class="cl-n" title="' + (r[3] || r[0]).replace(/"/g, "&quot;") + '">' + nm(r[0]) + "</span>" +
+        '<div class="cl-b"><u style="width:' + Math.max(1, 72 * r[1] / mxL).toFixed(1) + "%;background:" + c1 + '"></u>' + f(r[1]) + "</div>" +
+        '<div class="cl-b"><u style="width:' + Math.max(r[2] ? 1 : 0, 62 * r[2] / mxV).toFixed(1) + "%;background:" + c2 + '"></u>' + (r[2] ? f(r[2]) : "–") + "</div>" +
+        '<span class="cl-p">' + (r[1] ? (100 * r[2] / r[1]).toFixed(1).replace(".", ",") : "—") + "</span></div>").join("") + "</div>";
+  };
+  return bloco("HapON Corretoras · leads por campanha e vidas realizadas", "Leads recebidos pelas corretoras e vidas vendidas por elas a partir desses leads", m.cor, "#B9C7F6", "#3D65E7") +
+    bloco("HapOn Interno · leads por campanha e vidas realizadas", "Leads do Notre Dame e vidas vendidas pelo time interno (FABIO, JOSY, Administrativo) a partir desses leads", m.int, "#FFD3A0", "#FF8800") +
+    '<div class="cv-sub" style="margin-top:-4px">Vidas por 100 leads = vidas realizadas ÷ leads × 100. Vendas cruzadas (lead de corretora vendido pelo interno e o contrário) não entram. Ficam de fora AMELS e MHC (as vendas delas não estão na nossa base). No Interno, "Outras campanhas" foi aberta por campanha (top 8)' +
+    (m.desde ? ". <b>Mês parcial:</b> só leads desde " + m.desde : "") + ".</div>";
+}
+function hapConvMesNome(k) { return (typeof HAP_MES_ROTULO !== "undefined" && HAP_MES_ROTULO[k]) || k; }
+// ---- Campanha por dia e Campanha por corretora (27/11/2026; cartao "Melhorias hapon corretoras") --------------------------------------------------
+// Dado = HAPON_CONV.meses[M].cd = [[familia, [leads unicos por dia de entrada 1..n], [vidas ligadas aos leads daquele dia]]]
+//        HAPON_CONV.meses[M].cc = [[familia, {grupo (corretora | "INTERNO" | "_FORA" = AMELS/MHC): [leads, vidas]}]]
+// As familias do payload sao juntadas em 7 grupos de exibicao (CP_GRP) so' para caber em cores legiveis; os totais batem com a tabela de campanhas, exceto as campanhas Google (fora destes blocos).
+const CP_GRP = [
+  ["PF · Institucional Nacional", "#2a78d6", n => /PF - Search - Institucional - Nacional/.test(n)],
+  ["PF · Institucional SP|RJ", "#1baf7a", n => /Institucional - SP\|RJ/.test(n)],
+  ["PF · Institucional MG|CE", "#6250d6", n => /Institucional - MG\|CE/.test(n)],
+  ["PF · Genérica T1", "#eb6834", n => /Generica - Hibrida - T1/.test(n)],
+  ["PF · Genérica T2|T3", "#eda100", n => /Generica - Hibrida - T2\|T3/.test(n)],
+  ["PME", "#0b8a42", n => /PME/.test(n)],
+  ["Outras (Meta, Criteo, orgânico, PPO…)", "#94a3b8", () => true]];
+// 27/11/2026 (David): as campanhas Google (corretoras e corretoras_2) ficam FORA destes dois blocos (leads so' de AMELS/MHC, vendas fora da nossa base).
+const cpFora = n => /PF - Google/.test(n);
+function cpGrupo(n) { for (let i = 0; i < CP_GRP.length; i++) if (CP_GRP[i][2](n)) return i; return CP_GRP.length - 1; }
+let hapCpMet = "L";                                       // L = leads | V = vidas ligadas aos leads do dia
+function hapCpSetMet(m) { hapCpMet = m; renderHapCpDia(); }
+function hapCpCss() {
+  if (document.getElementById("hpCpCss")) return;
+  const st = document.createElement("style"); st.id = "hpCpCss";
+  st.textContent = "#haponPanel .cp-h{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end;justify-content:space-between;margin:26px 0 2px}" +
+    "#haponPanel .cp-seg{display:inline-flex;border:1px solid #cfd8ea;border-radius:7px;overflow:hidden;background:#fff}#haponPanel .cp-seg button{border:0;background:#fff;padding:5px 14px;font:600 12px inherit;color:#64748b;cursor:pointer}" +
+    "#haponPanel .cp-seg button+button{border-left:1px solid #cfd8ea}#haponPanel .cp-seg button.on{background:#3D65E7;color:#fff}" +
+    "#haponPanel .cp-pk{font-size:11px;color:#94a3b8;margin-top:6px}" +
+    "#haponPanel .cp-dia{display:flex;align-items:flex-end;gap:3px;height:210px;border-bottom:1px solid #e3e8f0}#haponPanel .cp-col{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end}" +
+    "#haponPanel .cp-stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden}#haponPanel .cp-stk i{display:block;min-height:1px}" +
+    "#haponPanel .cp-dl{display:flex;gap:3px;padding-top:3px}#haponPanel .cp-dl span{flex:1;min-width:0;text-align:center;font-size:10.5px;color:#64748b}" +
+    "#haponPanel .cp-tb th,#haponPanel .cp-tb td{white-space:nowrap;padding-left:7px;padding-right:7px;text-align:right}#haponPanel .cp-tb th:first-child,#haponPanel .cp-tb td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:#fff}" +
+    "#haponPanel .cp-tb td small{display:block;font-size:10.5px;color:#64748b}#haponPanel .cp-tb td.cp-t,#haponPanel .cp-tb th.cp-t{border-left:1px solid #dfe5f5}#haponPanel .cp-tb tr.cp-tot td{font-weight:700;background:#f6f8fe;border-top:2px solid #dfe5f5}" +
+    "#haponPanel .cp-tb th.off{opacity:.35}";
+  document.head.appendChild(st);
+}
+function hapCpDados() {
   const C = (typeof HAPON_CONV !== "undefined" && HAPON_CONV && HAPON_CONV.meses) ? HAPON_CONV : null;
-  const key = String(mesAtivo).toUpperCase();
-  const mc = C ? C.meses[key] : null, rv = mc ? mc.rev : null;
-  const mesNome = (typeof CONFIG !== "undefined" && CONFIG && CONFIG.mesLabel) ? CONFIG.mesLabel : hapConvMesNome(key);
-  const base = document.getElementById("hpLdSec");
-  if (!rv || !rv.g || (base && base.style.display === "none")) { sec.style.display = "none"; return; }
-  sec.style.display = "";
-  document.getElementById("hpRvTitle").textContent = "↩ De onde vêm as vendas · " + mesNome;
-  const L = (typeof HAPON_LEADS !== "undefined" && HAPON_LEADS && HAPON_LEADS.escopo) ? HAPON_LEADS.escopo : [];
-  const keys = L.filter(k => rv.g[k]).concat(Object.keys(rv.g).filter(k => !L.includes(k)));
-  const on = k => (typeof hapOn === "function" ? hapOn(k) : true);
-  const sel = keys.filter(on);
-  const tot = [0, 1, 2, 3, 4, 5, 6].map(i => sel.reduce((s, k) => s + rv.g[k][i], 0));
-  const ab = k => hapConvMesNome(k).slice(0, 3);
-  const z = n => n ? hapFmt(n) : '<span style="color:#ccc">–</span>';
-  const pc = a => { const base = a[0] - a[1]; return base > 0 ? hapPct1(a[2] + a[3] + a[4], base) + "%" : "—"; };
-  const cel = a => "<td>" + hapFmt(a[0]) + "</td><td>" + z(a[1]) + '</td><td class="hp-cv-sep">' + z(a[2]) + "</td><td>" + z(a[3]) + "</td><td>" + z(a[4]) + '</td><td class="hp-cv-sep">' + z(a[5]) + "</td><td>" + z(a[6]) + '</td><td class="hp-cv-sep">' + pc(a) + "</td>";
-  document.getElementById("hpRvHead").innerHTML = '<tr><th rowspan="2">Corretora</th><th rowspan="2" title="Vidas vendidas pelas áreas da corretora, cadastradas no mês">Vidas</th><th rowspan="2" title="Vida sem telefone de contato: não dá para cruzar">Sem telefone</th>' +
-    '<th colspan="3" class="hp-cv-g hp-cv-sep">Lead no portal (mesmo telefone)</th><th rowspan="2" class="hp-cv-sep" title="Sem lead no portal, mas o telefone já era lead no atendimento Hapvida (GUP: carrinho abandonado, Eugenia, fluxo espontâneo...) antes da venda">Leads GUP</th>' +
-    '<th rowspan="2" title="Sem lead no portal nem no GUP antes da venda">Sem lead</th><th rowspan="2" class="hp-cv-sep" title="Vidas com lead no portal ÷ vidas com telefone">% com lead no portal</th></tr><tr>' +
-    '<th class="hp-cv-sep" title="Lead do portal recebido no próprio mês da venda">Lead de ' + ab(rv.m[0]) + "</th><th title=\"Lead do mês anterior\">Lead de " + ab(rv.m[1]) + '</th><th title="Lead de dois meses antes ou mais antigo (o histórico começa em ' + rv.ini + ')">Lead de ' + ab(rv.m[2]) + " e antes</th></tr>";
-  let b = "";
-  keys.forEach(k => {
-    const dot = '<i class="hp-sw" style="background:' + (HAP_COR[k] || "#999") + '"></i>';
-    b += "<tr" + (on(k) ? "" : ' class="off"') + "><td>" + dot + (HAP_NOME[k] || k) + "</td>" + cel(rv.g[k]) + "</tr>";
+  const mc = C ? C.meses[String(mesAtivo).toUpperCase()] : null;
+  return { C, mc };
+}
+function hapCpAgrupa(mc) {                                // junta as familias nos grupos de exibicao: [{nome, cor, dL, dV, cc}]
+  const gs = CP_GRP.map(g => ({ nome: g[0], cor: g[1], dL: null, dV: null, cc: {} }));
+  (mc.cd || []).forEach(r => {
+    if (cpFora(r[0])) return;
+    const g = gs[cpGrupo(r[0])];
+    g.dL = g.dL ? g.dL.map((v, i) => v + r[1][i]) : r[1].slice();
+    g.dV = g.dV ? g.dV.map((v, i) => v + r[2][i]) : r[2].slice();
   });
-  b += '<tr class="hp-cv-grp" style="cursor:default"><td>Total' + (sel.length < keys.length ? " (selecionadas)" : "") + "</td>" + cel(tot) + "</tr>";
-  document.getElementById("hpRvTb").innerHTML = b;
-  hapConvCss2();
-  document.getElementById("hpRvChart").innerHTML = hapConvChartRv(rv, keys, on, tot, ab);
-  hapConvTabSync("Rv");
-  document.getElementById("hpRvNota").innerHTML = "Visão <b>reversa</b>: para cada vida das corretoras HapON cadastrada em " + mesNome + " até " + rv.ate + ", procura-se um lead com o <b>mesmo telefone</b> no portal NDI, no mesmo dia ou antes da venda (o mais recente), nos exports desde " + rv.ini +
-    ". Quem não tem lead no portal é procurado no atendimento Hapvida (<b>Leads GUP</b>); o que sobra é <b>Sem lead</b> (pode ser lead anterior a " + rv.ini + ", cliente que comprou com outro telefone ou carteira própria da corretora). " +
-    "Vidas do mesmo contato (PME) contam uma a uma. Segue o filtro de corretora.";
+  (mc.cc || []).forEach(r => {
+    if (cpFora(r[0])) return;
+    const g = gs[cpGrupo(r[0])];
+    Object.keys(r[1]).forEach(k => { const a = g.cc[k] || (g.cc[k] = [0, 0]); a[0] += r[1][k][0]; a[1] += r[1][k][1]; });
+  });
+  return gs.filter(g => g.dL);
+}
+// 1. Campanha por dia: colunas empilhadas por campanha (leads | vidas) + tabela atras de "Ver tabela"
+function renderHapCpDia() {
+  const el = document.getElementById("hpCpDia");
+  if (!el) return;
+  const { mc } = hapCpDados();
+  if (!mc || !mc.cd || !mc.cd.length) { el.innerHTML = ""; return; }
+  hapCpCss(); hapConvCss2();
+  const gs = hapCpAgrupa(mc), n = gs[0].dL.length, L = hapCpMet === "L", unid = L ? "leads" : "vidas";
+  const ser = g => L ? g.dL : g.dV;
+  const tot = Array.from({ length: n }, (_, i) => gs.reduce((s, g) => s + ser(g)[i], 0));
+  const mx = Math.max(1, ...tot), H = 200, f = hapFmt;
+  const desde = mc.desde ? parseInt(mc.desde.slice(0, 2)) : 1;
+  const cols = tot.map((t, i) => {
+    const tip = "Dia " + (i + 1) + ": " + f(t) + " " + unid + gs.filter(g => ser(g)[i]).map(g => "\n" + g.nome + ": " + f(ser(g)[i])).join("");
+    return '<div class="cp-col" title="' + tip.replace(/"/g, "&quot;") + '"><div class="cp-stk" style="height:' + Math.max(t ? 2 : 0, Math.round(H * t / mx)) + 'px">' +
+      gs.map(g => ser(g)[i] ? '<i style="flex:' + ser(g)[i] + " 1 0;background:" + g.cor + '"></i>' : "").join("") + "</div></div>";
+  }).join("");
+  const pico = tot.indexOf(mx);
+  const gt = g => ser(g).reduce((a, b) => a + b, 0), T = tot.reduce((a, b) => a + b, 0);
+  const cab = "<tr><th>Campanha</th>" + tot.map((_, i) => "<th" + (i + 1 < desde ? ' style="color:#c4c8d4"' : "") + ">" + (i + 1) + "</th>").join("") + '<th class="cp-t">Total</th></tr>';
+  const lin = g => '<tr><td><i class="hp-sw" style="background:' + g.cor + '"></i>' + g.nome + "</td>" + ser(g).map((v, i) => "<td" + (i + 1 < desde ? ' style="color:#c4c8d4">·' : ">" + (v ? f(v) : '<span style="color:#ccc">–</span>')) + "</td>").join("") + '<td class="cp-t"><b>' + f(gt(g)) + "</b></td></tr>";
+  const linT = '<tr class="cp-tot"><td>Total</td>' + tot.map(v => "<td>" + (v ? f(v) : "–") + "</td>").join("") + '<td class="cp-t">' + f(T) + "</td></tr>";
+  el.innerHTML = '<div class="cp-h"><div><div class="cv-t">Campanha por dia · ' + unid + " de cada campanha, pelo dia em que o lead entrou</div>" +
+    '<div class="cv-sub">' + f(T) + " " + unid + " no mês · pico no dia " + (pico + 1) + " (" + f(mx) + ")</div></div>" +
+    '<div class="cp-seg"><button type="button" class="' + (L ? "on" : "") + '" onclick="hapCpSetMet(\'L\')">Leads</button><button type="button" class="' + (L ? "" : "on") + '" onclick="hapCpSetMet(\'V\')">Vidas</button></div></div>' +
+    cvLeg(gs.map(g => g.nome), gs.map(g => g.cor)) + '<div class="cp-dia">' + cols + '</div><div class="cp-dl">' + tot.map((_, i) => "<span>" + (i + 1) + "</span>").join("") + "</div>" +
+    '<div class="cv-tg"><button type="button" id="hpCdTabBtn" onclick="hapConvVerTab(\'Cd\')"></button></div><div id="hpCdTabWrap" style="display:none">' +
+    '<div style="overflow-x:auto;margin-top:12px"><table class="hp-tb cp-tb"><thead>' + cab + "</thead><tbody>" + gs.map(lin).join("") + linT + "</tbody></table></div>" +
+    '<div class="hp-nota" style="margin:8px 0 0"><b>Leads</b> = leads únicos que entraram no dia (telefone conta uma vez por corretora no mês), na campanha da primeira ocorrência. <b>Vidas</b> = vidas de mesmo telefone ligadas a esses leads (qualquer time, até ' +
+    ((hapCpDados().C || {}).vendasAte || "?") + "), contadas no <b>dia em que o lead entrou</b>, e não no da venda; leads recentes ainda não amadureceram. Inclui HapOn Interno e AMELS/MHC. <b>Fora desta conta:</b> as campanhas Google (corretoras e corretoras_2)." + (mc.desde ? " ·  Dias antes de " + mc.desde + " não têm export do portal." : "") + "</div></div>";
+  hapConvTabSync("Cd");
+}
+// 2. Campanha por corretora: matriz campanha x corretora (leads e vidas); tom = parte dos leads da corretora que veio da campanha
+function renderHapCpCorr() {
+  const el = document.getElementById("hpCpCorr");
+  if (!el) return;
+  const { C, mc } = hapCpDados();
+  if (!mc || !mc.cc || !mc.cc.length) { el.innerHTML = ""; return; }
+  hapCpCss(); hapConvCss2();
+  const gs = hapCpAgrupa(mc), f = hapFmt, filtrado = hapConvFiltrado();
+  const L = (typeof HAPON_LEADS !== "undefined" && HAPON_LEADS && HAPON_LEADS.escopo) ? HAPON_LEADS.escopo : [];
+  const usados = {};
+  gs.forEach(g => Object.keys(g.cc).forEach(k => { usados[k] = 1; }));
+  let keys = L.filter(k => usados[k]).concat(Object.keys(usados).filter(k => k !== "INTERNO" && k !== "_FORA" && !L.includes(k)));
+  if (usados.INTERNO) keys.push("INTERNO");
+  if (usados._FORA) keys.push("_FORA");
+  const on = k => typeof hapOn === "function" ? hapOn(k) : true;
+  keys = keys.filter(k => (k === "INTERNO" || k === "_FORA") ? !filtrado : on(k));
+  const nome = k => k === "INTERNO" ? "HapOn Interno" : k === "_FORA" ? "AMELS e MHC" : (HAP_NOME[k] || k);
+  const val = (g, k) => g.cc[k] || [0, 0];
+  const colT = {};
+  keys.forEach(k => { colT[k] = [0, 1].map(i => gs.reduce((s, g) => s + val(g, k)[i], 0)); });
+  const cel = (l, v, tot) => '<td style="background:rgba(61,101,231,' + (tot ? Math.min(0.4, l / tot * 0.55) : 0).toFixed(2) + ')">' + (l ? f(l) : '<span style="color:#ccc">–</span>') +
+    (v ? '<small title="Vidas de mesmo telefone ligadas aos leads">' + f(v) + " vd</small>" : "") + "</td>";
+  const cab = "<tr><th>Campanha</th>" + keys.map(k => "<th" + (k === "INTERNO" ? ' class="cp-t"' : "") + ">" + (HAP_COR[k] ? '<i class="hp-sw" style="background:' + HAP_COR[k] + '"></i>' : "") + nome(k) + "</th>").join("") + '<th class="cp-t">Total</th></tr>';
+  const lin = g => {
+    const l = keys.reduce((s, k) => s + val(g, k)[0], 0), v = keys.reduce((s, k) => s + val(g, k)[1], 0);
+    return '<tr><td><i class="hp-sw" style="background:' + g.cor + '"></i>' + g.nome + "</td>" + keys.map(k => cel(val(g, k)[0], val(g, k)[1], colT[k][0])).join("") + '<td class="cp-t"><b>' + f(l) + "</b>" + (v ? "<small>" + f(v) + " vd</small>" : "") + "</td></tr>";
+  };
+  const TL = keys.reduce((s, k) => s + colT[k][0], 0), TV = keys.reduce((s, k) => s + colT[k][1], 0);
+  const linT = '<tr class="cp-tot"><td>Total</td>' + keys.map(k => "<td>" + f(colT[k][0]) + "<small>" + f(colT[k][1]) + " vd</small></td>").join("") + '<td class="cp-t">' + f(TL) + "<small>" + f(TV) + " vd</small></td></tr>";
+  el.innerHTML = '<div class="cp-h"><div><div class="cv-t">Campanha por corretora · leads e vidas</div><div class="cv-sub">De qual campanha veio o lead de cada corretora. O tom mostra a parte dos leads da corretora que veio da campanha.</div></div></div>' +
+    '<div style="overflow-x:auto;margin-top:6px"><table class="hp-tb cp-tb"><thead>' + cab + "</thead><tbody>" + gs.map(lin).join("") + linT + "</tbody></table></div>" +
+    '<div class="hp-nota" style="margin:8px 0 0"><b>vd</b> = vidas de mesmo telefone ligadas aos leads, vendidas por qualquer time (até ' + ((C || {}).vendasAte || "?") + "). <b>AMELS e MHC</b>: as vendas dessas duas corretoras não estão na nossa base; as vidas ali são só as que o nosso time vendeu. " +
+    "Fora desta conta: as campanhas Google (corretoras e corretoras_2). Segue o filtro de corretora (com corretora marcada, saem HapOn Interno e AMELS/MHC)." + (mc.desde ? " Mês parcial: só leads desde " + mc.desde + "." : "") + "</div>";
 }
 // ---- Campanhas (leads do mes por familia de campanha) ---------------------------------------------------------------------------------------
 // Dado = HAPON_CONV.meses[M].camp = [[nome, marca, publico, leads, leads HapOn (Interno), leads Parceiras, leads mensuraveis (fora AMELS/MHC),
 // convertidos entre os mensuraveis, vidas total, vidas vendidas por corretora HapON, vidas vendidas pelo time interno]].
 // Nao segue o filtro de corretora (a familia nao e' quebrada por corretora no payload).
 function renderHapCp() {
-  const ref = document.getElementById("hpRvSec") || document.getElementById("hpCvSec") || document.getElementById("hpLdSec");
+  const ref = document.getElementById("hpLdSec");
   if (!ref) return;
   let sec = document.getElementById("hpCpSec");
   if (!sec) {
@@ -5635,7 +5590,7 @@ function renderHapCp() {
     sec.className = "chart-grid-2";
     sec.id = "hpCpSec";
     sec.innerHTML = '<div class="chart-card full"><div class="ppo-card-head"><div class="chart-title" id="hpCpTitle" style="margin-bottom:0">🧩 Campanhas</div></div>' +
-      '<div id="hpCpChart"></div><div class="cv-tg"><button type="button" id="hpCpTabBtn" onclick="hapConvVerTab(\'Cp\')"></button></div><div id="hpCpTabWrap" style="display:none">' +
+      '<div id="hpCpDia" style="margin-top:-18px"></div><div id="hpCpChart" style="margin-top:26px"></div><div id="hpCpCorr"></div><div class="cv-tg"><button type="button" id="hpCpTabBtn" onclick="hapConvVerTab(\'Cp\')"></button></div><div id="hpCpTabWrap" style="display:none">' +
       '<div style="overflow-x:auto;margin-top:12px"><table class="hp-tb" id="hpCpTab"><thead id="hpCpHead"></thead><tbody id="hpCpTb"></tbody></table></div>' +
       '<div class="hp-nota" id="hpCpNota" style="margin:8px 0 0"></div></div></div>';
     ref.parentNode.insertBefore(sec, ref.nextSibling);
@@ -5666,7 +5621,9 @@ function renderHapCp() {
     '<th class="hp-cv-sep" title="Vidas com o telefone de um lead da campanha, vendidas por qualquer time = corretora + interno">Vidas total</th><th title="Vidas vendidas por corretora HapON">Vidas corretora</th><th title="Vidas vendidas pelo time interno (FABIO, JOSY ou Administrativo)">Vidas interno</th></tr>';
   document.getElementById("hpCpTb").innerHTML = cp.map(r => lin(r, "")).join("") + lin(rt, "hp-cv-grp");
   hapConvCss2();
-  document.getElementById("hpCpChart").innerHTML = hapConvChartCp(cp, t, MIN);
+  document.getElementById("hpCpChart").innerHTML = hapConvChartLados(key) || hapConvChartCp(cp, t, MIN);
+  try { renderHapCpDia(); } catch (e) { console.error("HAPON_CONV camp/dia", e); }
+  try { renderHapCpCorr(); } catch (e) { console.error("HAPON_CONV camp/corr", e); }
   hapConvTabSync("Cp");
   document.getElementById("hpCpNota").innerHTML = "Leads únicos (telefone conta uma vez por corretora no mês) agrupados pela <b>campanha da primeira ocorrência</b> do lead; o sufixo da corretora no nome técnico não entra. " +
     "<b>HapOn</b> = leads do Notre Dame; <b>Parceiras</b> = leads das corretoras (inclui AMELS e MHC, que ficam fora da conta do resto da aba). <b>Conv. direta</b> = leads com venda de mesmo telefone ÷ leads mensuráveis (as vendas de AMELS/MHC não estão na base; <b>n/m</b> = não mensurável ou menos de " + MIN + " leads). " +
@@ -5715,13 +5672,88 @@ function renderHapConvDia() {
   nt.innerHTML = "<b>HapOn Interno</b> = leads do Notre Dame no portal NDI (" + (bru ? "brutos" : "únicos: telefone conta uma vez no mês") + "); não é chip e não segue o filtro de corretora. " +
     "<b>Total corretoras</b> fecha com o card de leads; <b>Total geral</b> soma o Interno." + (mc.desde ? " ◆ O export do portal começa em " + mc.desde + ": os dias anteriores aparecem como ·." : "");
 }
+// ---- Cohort: mes da VENDA (linhas) x mes de ENTRADA do lead (colunas) -- formato da aba Cohort do painel (30/11/2026; so' corretoras HapON, sem o HapOn Interno) --
+// Dado = HAPON_COHORT (hapon_cohort.py): {ref, ini, m:[MES...], n:[vidas do mes da venda], g:{CORRETORA: [[leads do mes do lead, [vidas vendidas em cada mes da venda]], ...]}}.
+// VER = Vidas vendidas (% da linha: de qual mes veio o lead) | Conversao (vidas / leads do mes da coluna). Segue o filtro de corretora; destaca o mes do seletor do painel.
+let hapCohVer = "V";
+function hapCohSetVer(v) { hapCohVer = v; renderHapCoh(); }
+function hapCohCss() {
+  if (document.getElementById("hpCohCss")) return;
+  const st = document.createElement("style"); st.id = "hpCohCss";
+  st.textContent = "#haponPanel .ch-ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 12px}#haponPanel .ch-ctl>span{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-right:-8px}" +
+    "#haponPanel .ch-tb{width:100%;border-collapse:collapse;font-size:12.5px;color:#64748b;font-variant-numeric:tabular-nums}" +
+    "#haponPanel .ch-tb th{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;font-weight:700;text-align:right;padding:8px 14px;border-bottom:1px solid #e3e8f0;white-space:nowrap}#haponPanel .ch-tb th:first-child{text-align:left}" +
+    "#haponPanel .ch-tb th.sel{color:#3D65E7}" +
+    "#haponPanel .ch-tb td{text-align:right;padding:9px 14px;border-bottom:1px solid #eef1f7;line-height:1.25}#haponPanel .ch-tb td:first-child{text-align:left;font-weight:700;color:#1c2b4a}" +
+    "#haponPanel .ch-tb td b{display:block;font-size:13.5px;color:#1c2b4a}#haponPanel .ch-tb td small{display:block;font-size:11px;color:#94a3b8}" +
+    "#haponPanel .ch-tb td.d{background:#e6ecfb}#haponPanel .ch-tb td.d b{color:#1539AA}#haponPanel .ch-tb td.n{color:#cbd2de}" +
+    "#haponPanel .ch-tb td.t{border-left:1px solid #e3e8f0}#haponPanel .ch-tb td.t small{color:#64748b}" +
+    "#haponPanel .ch-tb tr.sel td{background:#f6f8fe}#haponPanel .ch-tb tr.sel td.d{background:#d7e1fa}#haponPanel .ch-tb tr.sel td:first-child{color:#3D65E7}" +
+    "#haponPanel .ch-lei{margin:14px 0 0;font-size:13px;color:#1c2b4a;line-height:1.55}#haponPanel .ch-lei b{color:#0F297B}";
+  document.head.appendChild(st);
+}
+function renderHapCoh() {
+  const ref = document.getElementById("hpLdSec");
+  if (!ref) return;
+  let sec = document.getElementById("hpChSec");
+  if (!sec) {
+    sec = document.createElement("div");
+    sec.className = "chart-grid-2";
+    sec.id = "hpChSec";
+    sec.innerHTML = '<div class="chart-card full"><div class="ppo-card-head"><div class="chart-title" id="hpChTitle" style="margin-bottom:0">🧭 Cohort · mês da venda × mês do lead</div></div>' +
+      '<div class="cv-sub" id="hpChSub" style="margin-top:2px"></div><div class="ch-ctl" id="hpChCtl"></div><div id="hpChBody" style="overflow-x:auto"></div><div class="ch-lei" id="hpChLei"></div>' +
+      '<div class="hp-nota" id="hpChNota" style="margin:12px 0 0"></div></div>';
+    ref.parentNode.insertBefore(sec, ref.nextSibling);
+  }
+  const K = (typeof HAPON_COHORT !== "undefined" && HAPON_COHORT && HAPON_COHORT.g && HAPON_COHORT.m) ? HAPON_COHORT : null;
+  if (!K || ref.style.display === "none") { sec.style.display = "none"; return; }
+  sec.style.display = "";
+  hapCohCss(); hapConvCss2(); if (typeof hapCpCss === "function") hapCpCss();
+  const f = hapFmt, M = K.m, n = M.length, nome = hapConvMesNome, ab = k => nome(k).slice(0, 3) + (k === M[n - 1] ? "*" : "");
+  const on = k => (typeof hapOn === "function" ? hapOn(k) : true);
+  const keys = Object.keys(K.g).filter(on);
+  const L = M.map((_, c) => keys.reduce((s, k) => s + K.g[k][c][0], 0));                              // leads do mes do lead (coluna)
+  const V = M.map((_, r) => M.map((__, c) => keys.reduce((s, k) => s + K.g[k][c][1][r], 0)));        // V[r][c] = vidas vendidas em r de leads de c
+  const N = K.n || M.map(() => 0);
+  const sel = M.indexOf(String(mesAtivo).toUpperCase());
+  const todas = keys.length === Object.keys(K.g).length, conv = hapCohVer === "C";
+  document.getElementById("hpChSub").innerHTML = "De qual <b>mês de entrada do lead</b> vieram as vidas vendidas em cada mês · só leads das corretoras HapON" + (todas ? "" : " (" + keys.length + " selecionada" + (keys.length > 1 ? "s" : "") + ")") + " · só vidas vendidas pelas corretoras";
+  document.getElementById("hpChCtl").innerHTML = "<span>Ver</span>" + '<div class="cp-seg"><button type="button" class="' + (conv ? "" : "on") + '" onclick="hapCohSetVer(\'V\')">Vidas vendidas</button><button type="button" class="' + (conv ? "on" : "") + '" onclick="hapCohSetVer(\'C\')">Conversão</button></div>';
+  if (!keys.length || !L.some(x => x)) { document.getElementById("hpChBody").innerHTML = '<div style="color:#94a3b8;padding:14px 0">Sem leads das corretoras selecionadas no histórico.</div>'; document.getElementById("hpChLei").innerHTML = ""; return; }
+  const pc = (v, l) => l ? hapPct1(v, l) + "%" : "—";
+  let h = '<table class="ch-tb"><thead><tr><th>Venda \\ Lead</th>' + M.map((m, c) => "<th" + (c === sel ? ' class="sel"' : "") + ">" + ab(m) + "</th>").join("") + "<th>Total</th></tr></thead><tbody>";
+  M.forEach((m, r) => {
+    const tot = V[r].reduce((a, b) => a + b, 0), lac = L.slice(0, r + 1).reduce((a, b) => a + b, 0);
+    h += "<tr" + (r === sel ? ' class="sel"' : "") + "><td>" + ab(m) + "</td>";
+    M.forEach((_, c) => {
+      if (c > r) { h += '<td class="n">–</td>'; return; }
+      const v = V[r][c];
+      h += '<td class="' + (c === r ? "d" : "") + '" title="' + f(v) + " vidas vendidas em " + nome(m) + " de leads que entraram em " + nome(M[c]) + '">' +
+        (conv ? "<b>" + pc(v, L[c]) + "</b><small>" + f(v) + " / " + f(L[c]) + "</small>" : "<b>" + (tot ? Math.round(100 * v / tot) + "%" : "—") + "</b><small>" + f(v) + "</small>") + "</td>";
+    });
+    h += '<td class="t">' + (conv ? "<b>" + pc(tot, lac) + "</b><small>" + f(tot) + " / " + f(lac) + "</small>" : "<b>" + f(tot) + "</b><small>de " + f(N[r]) + " · " + (N[r] ? Math.round(100 * tot / N[r]) : 0) + "%</small>") + "</td></tr>";
+  });
+  document.getElementById("hpChBody").innerHTML = h + "</tbody></table>";
+  let lei = "";
+  if (sel >= 0) {
+    const tot = V[sel].reduce((a, b) => a + b, 0);
+    if (tot) {
+      const part = V[sel].map((v, c) => c <= sel && v ? ab(M[c]) + " <b>" + Math.round(100 * v / tot) + "%</b>" : "").filter(Boolean).reverse().join(" · ");
+      lei = "<b>Leitura de " + ab(M[sel]) + ":</b> das " + f(tot) + " vidas das corretoras ligadas a leads das corretoras, " + part + ". Elas são <b>" + (N[sel] ? Math.round(100 * tot / N[sel]) : 0) + "%</b> das " + f(N[sel]) + " vidas vendidas pelas corretoras no mês" + (sel === n - 1 ? " (mês em andamento*)" : "") + ".";
+    }
+  }
+  document.getElementById("hpChLei").innerHTML = lei;
+  document.getElementById("hpChNota").innerHTML = "<b>Como é feito:</b> lead = telefone único por corretora e mês, no histórico do portal NDI (desde " + (K.ini || "?") + "). Só entram as vidas <b>vendidas pelas corretoras HapON</b> (as mesmas da aba; FABIO, JOSY e Administrativo ficam fora). A vida é ligada ao lead pelo mesmo telefone, com cadastro no mesmo dia ou depois do lead, até " + (K.ref || "?") +
+    "; cada vida conta para o lead <b>mais recente</b> do telefone (entre as corretoras e o HapOn Interno), então nenhuma é contada duas vezes e só aparecem as ligadas a leads das corretoras. <b>Vidas vendidas:</b> % = parte das vidas ligadas da linha que veio de cada mês de lead; “de N · %” = quanto das vidas das corretoras no mês (N = o número da aba, com e sem telefone) veio de um lead das corretoras; o resto não tem telefone ou casa com outro lead. Com corretora marcada, filtra pela corretora do lead. " +
+    "<b>Conversão:</b> vidas ÷ leads do mês da coluna (um contato PME pode trazer várias vidas, então não é a Conversão direta); no Total, vidas ÷ leads dos meses até a linha. Leads não têm tipo, por isso não há PF/PME. " +
+    "O histórico de leads começa em " + (K.ini || "?") + ": vidas de leads anteriores não aparecem (setembro é 100% diagonal por construção). * mês em andamento. Segue o filtro de corretora.";
+}
 (function () {
   const _r = window.renderHaponCorr;
   if (typeof _r !== "function") return;
   window.renderHaponCorr = function () {
     const out = _r.apply(this, arguments);
-    try { renderHapConv(); } catch (e) { console.error("HAPON_CONV", e); }
-    try { renderHapRv(); } catch (e) { console.error("HAPON_CONV rev", e); }
+    try { renderHapCoh(); } catch (e) { console.error("HAPON_COHORT", e); }
     try { renderHapCp(); } catch (e) { console.error("HAPON_CONV camp", e); }
     try { renderHapConvDia(); } catch (e) { console.error("HAPON_CONV dia", e); }
     return out;
@@ -6367,7 +6399,7 @@ const RK_NUDGE={AC:[62,233],PA:[352,122],SC:[372,527],MA:[452,158]};
 const RK_REG = {"Norte":["AC","AP","AM","PA","RO","RR","TO"],"Nordeste":["AL","BA","CE","MA","PB","PE","PI","RN","SE"],"Centro-Oeste":["DF","GO","MT","MS"],"Sudeste":["ES","MG","RJ","SP"],"Sul":["PR","RS","SC"]};
 const RK_UF_REG = {}; Object.keys(RK_REG).forEach(r => RK_REG[r].forEach(u => { RK_UF_REG[u] = r; }));
 const RK_REG_NUDGE = {};   // ajuste fino (x,y) do rotulo de cada regiao no mapa, se precisar
-const RK = { aba: "geral", nivel: "nac", met: "vidas", tipo: "T", cmp: null, cvSec: "cv", uf: "SP", reg: "Sudeste", sort: "vidas", dir: -1, D: null };
+const RK = { aba: "geral", nivel: "nac", met: "vidas", tipo: "T", cmp: null, uf: "SP", reg: "Sudeste", sort: "vidas", dir: -1, D: null };
 // nivel "nac" = Brasil inteiro (uma unica unidade "BR"); "reg" = mapa por regiao; "uf" = mapa por estado. A chave da unidade (RK.uf / RK.reg / "BR")
 // alimenta rkCell/rkRanking/painel sem mudar o resto. Nacional soma TODAS as vidas e leads da corretora (inclui as sem DDD, fecha com os cards da aba).
 const rkReg = () => RK.nivel === "reg";
@@ -6404,10 +6436,8 @@ const rkRgb = a => "rgb(" + a.join(",") + ")";
     "#hpSubtabs button{border:0;background:none;font:700 13px inherit;color:#64748b;padding:9px 14px;cursor:pointer;border-bottom:3px solid transparent;display:flex;align-items:center;gap:6px;margin-bottom:-1px}" +
     "#hpSubtabs button:hover{color:#0F297B}#hpSubtabs button.on{color:#3D65E7;border-bottom-color:#3D65E7}" +
     "#haponPanel .container.rk-on>*:not(#hpSubtabs):not(#hpRankView){display:none!important}" +
-    "#haponPanel .container.cv-on>*:not(#hpSubtabs):not(#hpFiltro):not(#hpCvNav):not(#hpCvSec):not(#hpRvSec):not(#hpCpSec){display:none!important}" +
-    "#haponPanel .container:not(.cv-on)>#hpCvNav{display:none!important}" +
-    "#haponPanel .container.cv-on[data-cvs=cv]>#hpRvSec,#haponPanel .container.cv-on[data-cvs=cv]>#hpCpSec,#haponPanel .container.cv-on[data-cvs=rv]>#hpCvSec,#haponPanel .container.cv-on[data-cvs=rv]>#hpCpSec,#haponPanel .container.cv-on[data-cvs=cp]>#hpCvSec,#haponPanel .container.cv-on[data-cvs=cp]>#hpRvSec{display:none!important}" +
-    "#haponPanel .container:not(.cv-on)>#hpCvSec,#haponPanel .container:not(.cv-on)>#hpRvSec,#haponPanel .container:not(.cv-on)>#hpCpSec{display:none!important}" +
+    "#haponPanel .container.cv-on>*:not(#hpSubtabs):not(#hpFiltro):not(#hpCpSec),#haponPanel .container.ch-on>*:not(#hpSubtabs):not(#hpFiltro):not(#hpChSec){display:none!important}" +
+    "#haponPanel .container:not(.cv-on)>#hpCpSec,#haponPanel .container:not(.ch-on)>#hpChSec{display:none!important}" +
     "#hpRankView{display:none}#haponPanel .container.rk-on>#hpRankView{display:block}" +
     "#hpRankView{color:#1c2b4a;font-size:13px}" +
     "#hpRankView .rk-card{background:#fff;border:1px solid #e3e8f0;border-radius:10px;padding:14px 16px;box-shadow:0 1px 2px rgba(15,41,123,.04);margin-bottom:12px}" +
@@ -6872,35 +6902,21 @@ function rkGaranteUi() {
   }
   return true;
 }
-// Subaba "Campanhas e Leads" (David, 26/11/2026): leva para fora da Visao geral as secoes do HAPON_CONV (Lead x venda, De onde vem as vendas,
-// Campanhas). So' existe se o HAPON_CONV estiver no template (hpCvSec criada); o filtro de corretora (hpFiltro) acompanha a subaba.
-function rkTabLeads() {
+// Subabas "Campanhas e Leads" (so' as campanhas, David 30/11/2026) e "Cohort" (mes do lead x mes da venda): so' existem se o HAPON_CONV / HAPON_COHORT
+// estiverem no template (hpCpSec / hpChSec criadas); o filtro de corretora (hpFiltro) acompanha as duas.
+function rkTabExtra(t, rotulo, secId) {
   const sb = rkId("hpSubtabs"); if (!sb) return;
-  const tem = !!rkId("hpCvSec"), btn = sb.querySelector('button[data-t="leads"]');
-  if (tem && !btn) { const b = document.createElement("button"); b.type = "button"; b.dataset.t = "leads"; b.textContent = "Campanhas e Leads"; b.onclick = () => rkAba("leads"); sb.appendChild(b); }
-  if (!tem && btn) { btn.remove(); if (RK.aba === "leads") RK.aba = "geral"; }
-  if (tem && !rkId("hpCvNav")) {   // seletor de secao: uma de cada vez (Lead x venda | De onde vem as vendas | Campanhas)
-    const nav = document.createElement("div"); nav.id = "hpCvNav";
-    nav.innerHTML = '<div class="seg"><button type="button" data-s="cv">Lead × venda</button><button type="button" data-s="rv">De onde vêm as vendas</button><button type="button" data-s="cp">Campanhas</button></div><span class="dica"></span>';
-    rkId("hpCvSec").parentNode.insertBefore(nav, rkId("hpCvSec"));
-    nav.querySelectorAll("button").forEach(b => { b.onclick = () => { RK.cvSec = b.dataset.s; rkCvNavSync(); }; });
-  }
-  rkCvNavSync();
+  const tem = !!rkId(secId), btn = sb.querySelector('button[data-t="' + t + '"]');
+  if (tem && !btn) { const b = document.createElement("button"); b.type = "button"; b.dataset.t = t; b.textContent = rotulo; b.onclick = () => rkAba(t); sb.appendChild(b); }
+  if (!tem && btn) { btn.remove(); if (RK.aba === t) RK.aba = "geral"; }
 }
-// secao sem dado no mes (display:none inline) fica esmaecida; se a escolhida some, cai na primeira com dado
-function rkCvNavSync() {
-  const nav = rkId("hpCvNav"), ct = rkId("haponPanel") && rkId("haponPanel").querySelector(".container"); if (!nav || !ct) return;
-  const ids = { cv: "hpCvSec", rv: "hpRvSec", cp: "hpCpSec" }, vazio = s => { const e = rkId(ids[s]); return !e || e.style.display === "none"; };
-  if (vazio(RK.cvSec)) { const ok = Object.keys(ids).find(s => !vazio(s)); if (ok) RK.cvSec = ok; }
-  ct.dataset.cvs = RK.cvSec;
-  nav.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.s === RK.cvSec); b.classList.toggle("sem", vazio(b.dataset.s)); b.title = vazio(b.dataset.s) ? "Sem dado neste mês" : ""; });
-  nav.querySelector(".dica").textContent = RK.cvSec === "cp" ? "Campanhas não segue o filtro de corretora" : "Segue o filtro de corretora acima";
-}
+function rkTabLeads() { rkTabExtra("leads", "Campanhas e Leads", "hpCpSec"); rkTabExtra("cohort", "Cohort", "hpChSec"); }
 function rkAba(t) {
   RK.aba = t;
   const ct = rkId("haponPanel") && rkId("haponPanel").querySelector(".container"); if (!ct) return;
   ct.classList.toggle("rk-on", t === "ranking");
   ct.classList.toggle("cv-on", t === "leads");
+  ct.classList.toggle("ch-on", t === "cohort");
   document.querySelectorAll("#hpSubtabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
   if (t === "ranking") rkRender();
   const p = rkId("haponPanel"); if (p && p.scrollTo) p.scrollTo(0, 0);
@@ -6949,7 +6965,7 @@ function rkRender() {
   if (typeof _r !== "function") return;
   window.renderHaponCorr = function () {
     const out = _r.apply(this, arguments);
-    try { if (rkGaranteUi()) { const ct = rkId("haponPanel").querySelector(".container"); rkTabLeads(); ct.classList.toggle("rk-on", RK.aba === "ranking"); ct.classList.toggle("cv-on", RK.aba === "leads"); rkRender(); } } catch (e) { console.error("RANKING_CORRETORAS", e); }
+    try { if (rkGaranteUi()) { const ct = rkId("haponPanel").querySelector(".container"); rkTabLeads(); ct.classList.toggle("rk-on", RK.aba === "ranking"); ct.classList.toggle("cv-on", RK.aba === "leads"); ct.classList.toggle("ch-on", RK.aba === "cohort"); rkRender(); } } catch (e) { console.error("RANKING_CORRETORAS", e); }
     return out;
   };
 })();
@@ -6983,6 +6999,14 @@ const HAPON_RANK = {"ref":"30/11/2026","meses":{"OUTUBRO":{"ufs":{"AL":{"F FURTA
 // === HAPON_CONV_DADOS (gerado por hapon_conv.py -- NAO editar a mao) ===
 const HAPON_CONV = {"ref":"30/11/2026","vendasAte":"30/11/2026","fonte":{"arquivo":"1796034137953-stats-gndi-deneuve-v2.5.xlsx","extraidoEm":"30/11/2026 07:24"},"casadas":{"vidasComLead":1002,"vidasComTelefone":8981},"meses":{"OUTUBRO":{"desde":"30/10/2026","g":{"CLINIPAM":[81,2,3,2,1,0,0,1,1,1],"F FURTADO":[243,11,14,8,1,4,1,6,5,8],"FJS":[58,1,2,0,2,0,0,0,1,0],"INTERNO":[156,2,2,0,1,1,0,0,2,1],"QUINDTECH":[62,1,1,1,0,0,0,1,0,0],"RAISE":[131,4,6,0,5,1,0,0,4,2],"VHRC AMELS":[248,9,13,6,5,2,0,2,7,8],"W3G OPTAS":[92,2,3,3,0,0,0,2,0,0]},"d":[[30,111,111],[31,45,45]],"camp":[["Hapvida - PF - Search - Institucional - Nacional","Hapvida","PF",511,0,511,511,17,19,8,11],["Hapvida - PF - Google (corretoras)","Hapvida","PF",251,0,251,0,0,0,0,0],["Hapvida - PF - Search - Institucional - SP|RJ","Hapvida","PF",134,0,134,134,5,7,4,3],["Hapvida - PF - Google (corretoras_2)","Hapvida","PF",106,0,106,0,0,0,0,0],["Hapvida - PF - Search - Institucional - MG|CE","Hapvida","PF",86,0,86,86,1,1,0,1],["Hapvida - PF - Search - Generica - Hibrida - T1","Hapvida","PF + PME",78,0,78,78,4,10,8,2],["Hapvida - PME - Search - Generica","Hapvida","PME",42,0,42,42,0,0,0,0],["Hapvida - PF - Search - Generica - Hibrida - T2|T3","Hapvida","PF + PME",30,0,30,30,2,4,0,4],["Hapvida - PME - Search - Institucional","Hapvida","PME",29,0,29,29,1,1,0,1],["Notredame - PME - Search - Generica","NotreDame","PME",13,13,0,13,0,0,0,0],["Outras campanhas (Meta, Criteo, organico, PPO...)","-","-",148,143,5,148,2,2,0,2]],"cd":[["Hapvida - PF - Search - Institucional - Nacional",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,227,284],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,12]],["Hapvida - PF - Google (corretoras)",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,126,125],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["Hapvida - PF - Search - Institucional - SP|RJ",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,93,41],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,1]],["Hapvida - PF - Google (corretoras_2)",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,40,66],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["Hapvida - PF - Search - Institucional - MG|CE",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,61,25],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0]],["Hapvida - PF - Search - Generica - Hibrida - T1",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,43,35],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,0]],["Hapvida - PME - Search - Generica",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24,18],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["Hapvida - PF - Search - Generica - Hibrida - T2|T3",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,30,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0]],["Hapvida - PME - Search - Institucional",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,9],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0]],["Notredame - PME - Search - Generica",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,10],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["Outras campanhas (Meta, Criteo, organico, PPO...)",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,110,38],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0]]],"cc":[["Hapvida - PF - Search - Institucional - Nacional",{"CLINIPAM":[66,3],"F FURTADO":[152,8],"FJS":[1,0],"QUINDTECH":[27,1],"RAISE":[80,1],"VHRC AMELS":[153,6],"W3G OPTAS":[32,0]}],["Hapvida - PF - Google (corretoras)",{"_FORA":[251,0]}],["Hapvida - PF - Search - Institucional - SP|RJ",{"F FURTADO":[27,1],"FJS":[21,2],"QUINDTECH":[15,0],"RAISE":[24,1],"VHRC AMELS":[29,0],"W3G OPTAS":[18,3]}],["Hapvida - PF - Google (corretoras_2)",{"_FORA":[106,0]}],["Hapvida - PF - Search - Institucional - MG|CE",{"CLINIPAM":[14,0],"F FURTADO":[23,1],"FJS":[10,0],"QUINDTECH":[7,0],"RAISE":[8,0],"VHRC AMELS":[19,0],"W3G OPTAS":[5,0]}],["Hapvida - PF - Search - Generica - Hibrida - T1",{"F FURTADO":[22,4],"FJS":[17,0],"VHRC AMELS":[22,6],"W3G OPTAS":[17,0]}],["Hapvida - PME - Search - Generica",{"F FURTADO":[7,0],"FJS":[4,0],"QUINDTECH":[3,0],"RAISE":[7,0],"VHRC AMELS":[11,0],"W3G OPTAS":[10,0]}],["Hapvida - PF - Search - Generica - Hibrida - T2|T3",{"F FURTADO":[7,0],"FJS":[2,0],"QUINDTECH":[3,0],"RAISE":[9,3],"VHRC AMELS":[8,1],"W3G OPTAS":[1,0]}],["Hapvida - PME - Search - Institucional",{"F FURTADO":[4,0],"FJS":[2,0],"QUINDTECH":[7,0],"RAISE":[3,1],"VHRC AMELS":[6,0],"W3G OPTAS":[7,0]}],["Notredame - PME - Search - Generica",{"INTERNO":[13,0]}],["Outras campanhas (Meta, Criteo, organico, PPO...)",{"CLINIPAM":[1,0],"F FURTADO":[1,0],"FJS":[1,0],"INTERNO":[143,2],"W3G OPTAS":[2,0]}]]},"NOVEMBRO":{"desde":null,"g":{"CLINIPAM":[1272,51,57,14,24,16,3,13,37,47],"F FURTADO":[4676,170,226,131,56,37,2,96,73,142],"FJS":[1386,31,45,18,19,7,1,13,18,22],"HAPBIT":[1095,37,50,40,2,8,0,28,9,30],"INTERNO":[3123,53,94,0,61,31,2,0,52,37],"MERIDIAL":[1216,24,39,6,21,11,1,4,20,20],"QUINDTECH":[1578,38,53,26,17,8,2,16,21,28],"RAISE":[2248,77,103,65,23,14,1,46,30,69],"VHRC AMELS":[3964,105,168,86,46,32,4,57,44,82],"W3G OPTAS":[2337,83,108,57,28,20,3,40,42,70]},"d":[[1,19,19],[2,28,28],[3,156,156],[4,183,183],[5,154,154],[6,139,141],[7,123,126],[8,119,125],[9,165,168],[10,167,171],[11,134,138],[12,110,115],[13,91,92],[14,88,89],[15,89,90],[16,151,154],[17,157,160],[18,124,125],[19,162,166],[20,114,114],[21,121,121],[22,138,143],[23,67,69],[24,76,78],[25,65,66],[26,58,59],[27,49,53],[28,32,35],[29,37,38],[30,7,7]],"w":[[1,7,4919,198,145,802,15,7],[8,14,4969,206,164,874,26,19],[15,21,3619,93,82,918,8,7],[22,30,6265,119,119,529,4,4]],"camp":[["Hapvida - PF - Search - Institucional - Nacional","Hapvida","PF",8751,6,8745,8749,301,376,172,204],["Hapvida - PF - Google (corretoras)","Hapvida","PF",4649,0,4649,0,0,14,0,14],["Hapvida - PF - Search - Institucional - SP|RJ","Hapvida","PF",3111,3,3108,3111,113,147,90,57],["Hapvida - PF - Search - Generica - Hibrida - T1","Hapvida","PF + PME",2472,1,2471,2472,53,88,46,42],["Hapvida - PF - Search - Institucional - MG|CE","Hapvida","PF",2095,3,2092,2095,69,83,30,53],["Hapvida - PF - Search - Generica - Hibrida - T2|T3","Hapvida","PF + PME",2066,0,2066,2066,36,81,57,24],["Hapvida - PF - Google (corretoras_2)","Hapvida","PF",1738,1,1737,2,0,0,0,0],["Hapvida - PME - Search - Generica","Hapvida","PME",767,0,767,767,24,44,38,6],["Hapvida - PME - Search - Institucional","Hapvida","PME",488,0,488,488,18,28,18,10],["Notredame - PME - Search - Generica","NotreDame","PME",110,105,5,108,2,3,0,3],["Notredame - PME - Search - Institucional","NotreDame","PME",14,14,0,14,0,0,0,0],["Outras campanhas (Meta, Criteo, organico, PPO...)","-","-",3033,2990,43,3023,53,94,3,91]],"cd":[["Hapvida - PF - Search - Institucional - Nacional",[255,340,294,335,401,481,308,286,701,557,552,489,3,1,0,2,3,47,318,171,124,164,208,314,469,573,486,382,445,42],[11,13,14,20,15,26,20,17,38,35,37,28,1,0,0,0,1,2,15,2,4,7,13,20,13,13,9,1,1,0]],["Hapvida - PF - Google (corretoras)",[122,148,347,339,268,234,243,281,174,168,127,114,132,124,158,162,141,144,156,144,151,207,108,92,81,92,54,56,76,6],[0,0,2,2,0,0,0,0,0,0,2,0,3,0,0,1,0,0,1,1,0,0,1,0,1,0,0,0,0,0]],["Hapvida - PF - Search - Institucional - SP|RJ",[46,56,232,242,205,115,51,43,143,139,148,134,171,98,128,249,200,96,30,38,41,62,47,39,76,157,121,2,1,1],[1,3,10,14,10,8,2,3,16,11,5,3,7,4,9,9,8,4,0,1,2,4,1,2,1,6,3,0,0,0]],["Hapvida - PF - Search - Generica - Hibrida - T1",[41,39,71,76,77,58,30,38,80,85,89,70,58,33,29,79,50,74,210,169,131,159,121,133,152,146,172,1,1,0],[0,0,3,12,23,5,4,1,0,2,6,5,2,0,1,3,3,0,2,2,3,2,1,5,1,1,1,0,0,0]],["Hapvida - PF - Search - Institucional - MG|CE",[25,21,114,100,123,73,31,27,76,90,64,63,90,61,66,134,103,123,82,57,71,63,76,61,103,121,76,0,1,0],[3,0,4,9,10,8,1,0,5,4,4,3,1,2,2,4,4,3,0,1,2,3,2,1,2,4,1,0,0,0]],["Hapvida - PF - Search - Generica - Hibrida - T2|T3",[12,34,80,45,48,43,23,22,61,52,27,29,23,18,19,47,52,97,146,73,100,115,147,181,169,216,187,0,0,0],[0,5,11,3,0,3,4,4,11,1,3,0,6,0,0,0,6,3,6,2,3,3,2,2,2,1,0,0,0,0]],["Hapvida - PF - Google (corretoras_2)",[81,52,124,133,104,139,121,178,126,88,67,78,64,62,73,80,85,75,7,0,0,0,0,0,1,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["Hapvida - PME - Search - Generica",[17,26,35,32,47,22,14,21,40,29,40,32,26,7,9,44,33,34,23,12,18,13,46,41,18,32,25,13,17,1],[0,0,5,0,1,0,0,4,3,2,2,0,2,1,0,6,4,3,0,0,0,1,6,1,3,0,0,0,0,0]],["Hapvida - PME - Search - Institucional",[12,18,49,33,39,34,14,11,26,36,32,20,13,9,5,23,14,18,12,4,7,7,10,10,9,6,6,5,4,2],[2,0,5,0,4,2,0,0,7,4,1,2,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0]],["Notredame - PME - Search - Generica",[3,3,8,12,9,11,8,5,9,18,11,5,1,0,0,0,0,1,2,0,0,1,0,0,1,0,1,1,0,0],[0,0,0,0,0,0,0,0,0,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["Notredame - PME - Search - Institucional",[0,2,0,2,1,2,0,1,2,0,2,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["Outras campanhas (Meta, Criteo, organico, PPO...)",[16,24,149,170,148,125,114,113,156,153,122,104,89,88,91,148,156,122,164,116,124,139,67,78,66,61,51,34,38,7],[0,1,14,1,4,9,0,4,16,5,4,11,3,3,4,4,1,0,1,2,0,3,1,0,2,1,0,0,0,0]]],"cc":[["Hapvida - PF - Search - Institucional - Nacional",{"CLINIPAM":[895,33],"F FURTADO":[2141,106],"FJS":[405,7],"HAPBIT":[622,24],"INTERNO":[6,0],"MERIDIAL":[372,22],"QUINDTECH":[751,26],"RAISE":[1209,60],"VHRC AMELS":[1716,71],"W3G OPTAS":[632,27],"_FORA":[2,0]}],["Hapvida - PF - Google (corretoras)",{"_FORA":[4649,14]}],["Hapvida - PF - Search - Institucional - SP|RJ",{"F FURTADO":[759,39],"FJS":[311,9],"HAPBIT":[1,0],"INTERNO":[3,0],"MERIDIAL":[238,8],"QUINDTECH":[294,10],"RAISE":[421,16],"VHRC AMELS":[577,29],"W3G OPTAS":[507,36]}],["Hapvida - PF - Search - Generica - Hibrida - T1",{"F FURTADO":[599,18],"FJS":[250,14],"HAPBIT":[252,12],"INTERNO":[1,0],"MERIDIAL":[241,4],"RAISE":[1,0],"VHRC AMELS":[663,21],"W3G OPTAS":[465,19]}],["Hapvida - PF - Search - Institucional - MG|CE",{"CLINIPAM":[376,22],"F FURTADO":[439,23],"FJS":[148,4],"HAPBIT":[61,1],"INTERNO":[3,0],"MERIDIAL":[146,3],"QUINDTECH":[210,4],"RAISE":[208,11],"VHRC AMELS":[308,6],"W3G OPTAS":[196,9]}],["Hapvida - PF - Search - Generica - Hibrida - T2|T3",{"F FURTADO":[427,21],"FJS":[175,6],"HAPBIT":[90,6],"MERIDIAL":[166,2],"QUINDTECH":[192,4],"RAISE":[242,7],"VHRC AMELS":[429,34],"W3G OPTAS":[345,1]}],["Hapvida - PF - Google (corretoras_2)",{"INTERNO":[1,0],"W3G OPTAS":[1,0],"_FORA":[1736,0]}],["Hapvida - PME - Search - Generica",{"F FURTADO":[185,11],"FJS":[59,5],"HAPBIT":[45,4],"MERIDIAL":[32,0],"QUINDTECH":[85,3],"RAISE":[96,7],"VHRC AMELS":[151,0],"W3G OPTAS":[114,14]}],["Hapvida - PME - Search - Institucional",{"CLINIPAM":[1,2],"F FURTADO":[113,7],"FJS":[37,0],"HAPBIT":[22,3],"MERIDIAL":[20,0],"QUINDTECH":[42,6],"RAISE":[65,2],"VHRC AMELS":[114,6],"W3G OPTAS":[74,2]}],["Notredame - PME - Search - Generica",{"F FURTADO":[2,0],"INTERNO":[105,3],"RAISE":[1,0],"_FORA":[2,0]}],["Notredame - PME - Search - Institucional",{"INTERNO":[14,0]}],["Outras campanhas (Meta, Criteo, organico, PPO...)",{"F FURTADO":[11,1],"FJS":[1,0],"HAPBIT":[2,0],"INTERNO":[2990,91],"MERIDIAL":[1,0],"QUINDTECH":[4,0],"RAISE":[5,0],"VHRC AMELS":[6,1],"W3G OPTAS":[3,0],"_FORA":[10,1]}]],"rev":{"mes":"NOVEMBRO","ate":"30/11/2026","m":["NOVEMBRO","OUTUBRO","SETEMBRO"],"ini":"01/09/2026","g":{"CLINIPAM":[29,0,15,9,0,5,0],"F FURTADO":[409,16,137,47,0,52,157],"FJS":[45,0,19,14,0,0,12],"HAPBIT":[43,0,40,0,0,0,3],"MERIDIAL":[8,0,6,0,0,0,2],"QUINDTECH":[55,0,26,14,7,0,8],"RAISE":[147,0,68,11,31,11,26],"VHRC AMELS":[113,0,86,16,0,2,9],"W3G OPTAS":[96,0,57,25,0,2,12]}}}}};
 // === FIM HAPON_CONV_DADOS ===
+
+// === HAPON_COHORT_DADOS (gerado por hapon_cohort.py -- NAO editar a mao) ===
+const HAPON_COHORT = {"ref":"30/11/2026","ini":"01/09/2026","m":["SETEMBRO","OUTUBRO","NOVEMBRO"],"g":{"CLINIPAM":[[0,[0,0,0]],[1928,[0,9,10]],[1272,[0,0,15]]],"F FURTADO":[[2038,[0,1,0]],[3847,[0,115,43]],[4676,[0,0,132]]],"FJS":[[0,[0,0,0]],[2602,[0,27,14]],[1386,[0,0,18]]],"HAPBIT":[[0,[0,0,0]],[0,[0,0,0]],[1095,[0,0,40]]],"MERIDIAL":[[0,[0,0,0]],[0,[0,0,0]],[1216,[0,0,6]]],"QUINDTECH":[[1159,[1,2,7]],[2432,[0,38,14]],[1578,[0,0,27]]],"RAISE":[[4095,[39,13,31]],[3220,[0,74,11]],[2248,[0,0,66]]],"VHRC AMELS":[[0,[0,0,0]],[1600,[0,15,16]],[3964,[0,0,90]]],"W3G OPTAS":[[0,[0,0,0]],[1237,[0,8,25]],[2337,[0,0,58]]]},"n":[129,597,945]};
+// === FIM HAPON_COHORT_DADOS ===
+
+// === HAPON_CAMPLADOS_DADOS (gerado por hapon_camp_lados.py -- NAO editar a mao) ===
+const HAPON_CAMPLADOS = {"ref":"30/11/2026","meses":{"OUTUBRO":{"desde":"30/10/2026","cor":[["Hapvida - PF - Search - Institucional - Nacional",511,8,""],["Hapvida - PF - Search - Institucional - SP|RJ",134,4,""],["Hapvida - PF - Search - Institucional - MG|CE",86,0,""],["Hapvida - PF - Search - Generica - Hibrida - T1",78,8,""],["Hapvida - PME - Search - Generica",42,0,""],["Hapvida - PF - Search - Generica - Hibrida - T2|T3",30,0,""],["Hapvida - PME - Search - Institucional",29,0,""],["Outras campanhas (Meta, Criteo, organico, PPO...)",5,0,""]],"int":[["Meta · PME · 75off (out26)",95,1,"hapvida_pme_fullfunnel_t4_meta_br_led_out26_3031_75off"],["Criteo",22,0,"E_Criteo_Notredame_Retargeting_CONV_Conversao"],["Meta · NotreDame PPO · lp produto (ago26)",15,1,"notredame_ppo_fullfunnel_t4_meta_br_led_ago26_lp_produto"],["Notredame - PME - Search - Generica",13,0,""],["Instagram orgânico · PME · linktree (ago26)",6,0,"pme_awareness_t4_ig_br_led_ago26_organico_linktree"],["Orgânico · NotreDame PPO · lp produto organico (ago26)",2,0,"notredame_ppo_-_t4_-_br_led_ago26_lp_produto_organico"],["Orgânico · PME · organico lp (ago26)",2,0,"hapvida_pme_awareness_picpay_br_led_ago26_organico_lp"],["NotreDame PPO · dv360 portal cnn (set26)",1,0,"notredame_ppo_awareness_t4_dv360_br_cpm_set26_dv360_portal_cnn"]]},"NOVEMBRO":{"desde":null,"cor":[["Hapvida - PF - Search - Institucional - Nacional",8743,172,""],["Hapvida - PF - Search - Institucional - SP|RJ",3108,90,""],["Hapvida - PF - Search - Generica - Hibrida - T1",2471,46,""],["Hapvida - PF - Search - Institucional - MG|CE",2092,30,""],["Hapvida - PF - Search - Generica - Hibrida - T2|T3",2066,57,""],["Hapvida - PME - Search - Generica",767,38,""],["Hapvida - PME - Search - Institucional",488,18,""],["Notredame - PME - Search - Generica",3,0,""],["Hapvida - PF - Google (corretoras_2)",1,0,""],["Outras campanhas (Meta, Criteo, organico, PPO...)",33,1,""]],"int":[["Meta · PME · geral (out26)",1542,48,"hapvida_pme_fullfunnel_t4_meta_br_led_out26_3033_geral"],["Meta · PME · poc (ago26)",411,8,"pme_fullfunnel_t4_meta_br_led_ago26_poc"],["Instagram orgânico · PME · linktree (ago26)",300,17,"pme_awareness_t4_ig_br_led_ago26_organico_linktree"],["Criteo",294,6,"E_Criteo_Notredame_Retargeting_CONV_Conversao"],["Meta · NotreDame PPO · lp produto (ago26)",175,1,"notredame_ppo_fullfunnel_t4_meta_br_led_ago26_lp_produto"],["Notredame - PME - Search - Generica",105,3,""],["Orgânico · Hapvida · lp hibrida organico (set26)",70,8,"hapvida_all_fullfunnel_t4_-_br_led_set26_3005_lp-hibrida-organico"],["Meta · NotreDame PPO · 75off (out26)",62,0,"notredame_ppo_fullfunnel_t4_meta_br_led_out26_3030_75off"],["Outras campanhas",164,1,""]]}}};
+// === FIM HAPON_CAMPLADOS_DADOS ===
 
 (function montaTrimestre(){
   const gestores = ["TOTAL","FABIO","JOSY","ADMINISTRATIVO","ACTIONLINE"];
