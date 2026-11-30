@@ -5689,8 +5689,45 @@ function hapCohCss() {
     "#haponPanel .ch-tb td.d{background:#e6ecfb}#haponPanel .ch-tb td.d b{color:#1539AA}#haponPanel .ch-tb td.n{color:#cbd2de}" +
     "#haponPanel .ch-tb td.t{border-left:1px solid #e3e8f0}#haponPanel .ch-tb td.t small{color:#64748b}" +
     "#haponPanel .ch-tb tr.sel td{background:#f6f8fe}#haponPanel .ch-tb tr.sel td.d{background:#d7e1fa}#haponPanel .ch-tb tr.sel td:first-child{color:#3D65E7}" +
-    "#haponPanel .ch-lei{margin:14px 0 0;font-size:13px;color:#1c2b4a;line-height:1.55}#haponPanel .ch-lei b{color:#0F297B}";
+    "#haponPanel .ch-lei{margin:14px 0 0;font-size:13px;color:#1c2b4a;line-height:1.55}#haponPanel .ch-lei b{color:#0F297B}" +
+    "#haponPanel .ch-por th.g{text-align:center}#haponPanel .ch-por th.gl,#haponPanel .ch-por td.gl{border-left:1px solid #e3e8f0}#haponPanel .ch-por td{padding:8px 11px}#haponPanel .ch-por th{padding:7px 11px}" +
+    "#haponPanel .ch-por td.n b{color:#cbd2de;font-weight:400}#haponPanel .ch-por tr.tt td{background:#f6f8fe;border-top:2px solid #e3e8f0;font-weight:700}#haponPanel .ch-por tr.tt td.d{background:#d7e1fa}" +
+    "#haponPanel .ch-co{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}";
   document.head.appendChild(st);
+}
+// Detalhe por corretora (David, 30/11/2026): UM mes da venda por vez (o do seletor de mes do painel; sem ele, o ultimo), uma linha por corretora DO LEAD.
+// Colunas = mes de entrada do lead (vidas vendidas no mes escolhido). Segue o VER (Vidas | Conversao) e o filtro de corretora.
+function hapCohPor(K, keys, M, ab, conv, sel) {
+  const el = document.getElementById("hpChPor");
+  if (!el) return;
+  const f = hapFmt, nome = hapConvMesNome, r = sel >= 0 ? sel : M.length - 1;
+  const lab = k => (typeof HAP_NOME !== "undefined" && HAP_NOME[k]) || k, cor = k => (typeof HAP_COR !== "undefined" && HAP_COR[k]) || "#94a3b8";
+  const soma = a => a.reduce((s, v) => s + v, 0), pc = (v, l) => l ? hapPct1(v, l) + "%" : "—";
+  const cs = M.map((_, c) => c).filter(c => c <= r);                                   // meses de lead que podem ter vendido em r
+  const rows = keys.map(k => {
+    const g = K.g[k], V = cs.map(c => g[c][1][r]), L = cs.map(c => g[c][0]);
+    return { k, V, L, tot: soma(V), lr: g[r][0] };
+  }).filter(x => x.tot || x.lr).sort((a, b) => b.tot - a.tot || b.lr - a.lr);
+  if (!rows.length) { el.innerHTML = ""; return; }
+  const T = { k: null, V: cs.map((_, i) => soma(rows.map(x => x.V[i]))), L: cs.map((_, i) => soma(rows.map(x => x.L[i]))) };
+  T.tot = soma(T.V); T.lr = soma(rows.map(x => x.lr));
+  const linha = (x, tt) => {
+    const Lt = soma(x.L);
+    let h = "<tr" + (tt ? ' class="tt"' : "") + "><td>" + (tt ? "Total corretoras" : '<i class="ch-co" style="background:' + cor(x.k) + '"></i>' + lab(x.k)) + "</td>";
+    h += "<td><b>" + (x.lr ? f(x.lr) : "–") + "</b></td>";
+    cs.forEach((c, i) => {
+      const v = x.V[i], d = c === r ? " d" : "", tip = f(v) + " vidas vendidas em " + nome(M[r]) + " de leads que entraram em " + nome(M[c]);
+      const gl = i === 0 ? " gl" : "";
+      if (conv) h += '<td class="' + (d + gl + (x.L[i] ? "" : " n")).trim() + '" title="' + tip + '">' + (x.L[i] ? "<b>" + pc(v, x.L[i]) + "</b><small>" + f(v) + " / " + f(x.L[i]) + "</small>" : "–") + "</td>";
+      else h += '<td class="' + (d + gl + (v ? "" : " n")).trim() + '" title="' + tip + '">' + (v ? "<b>" + f(v) + "</b>" : "–") + "</td>";
+    });
+    h += '<td class="t gl">' + (conv ? "<b>" + pc(x.tot, Lt) + "</b><small>" + f(x.tot) + " / " + f(Lt) + "</small>" : "<b>" + f(x.tot) + "</b>") + "</td></tr>";
+    return h;
+  };
+  const head = "<tr><th>Corretora</th><th>Leads de " + ab(M[r]) + "</th>" + cs.map((c, i) => '<th class="' + (i === 0 ? "gl" : "") + '">de ' + ab(M[c]) + "</th>").join("") + '<th class="gl">Total</th></tr>';
+  el.innerHTML = '<div class="chart-title" style="margin:26px 0 2px">Detalhe por corretora · vendas de ' + nome(M[r]) + (r === M.length - 1 ? "*" : "") + "</div>" +
+    '<div class="cv-sub" style="margin:0 0 8px">Vidas vendidas em <b>' + nome(M[r]) + "</b> por <b>mês de entrada do lead</b> (“de …”), uma linha por corretora do lead. Segue o seletor de mês, o VER e o filtro de corretora.</div>" +
+    '<div style="overflow-x:auto"><table class="ch-tb ch-por"><thead>' + head + "</thead><tbody>" + rows.map(x => linha(x, false)).join("") + linha(T, true) + "</tbody></table></div>";
 }
 function renderHapCoh() {
   const ref = document.getElementById("hpLdSec");
@@ -5701,7 +5738,7 @@ function renderHapCoh() {
     sec.className = "chart-grid-2";
     sec.id = "hpChSec";
     sec.innerHTML = '<div class="chart-card full"><div class="ppo-card-head"><div class="chart-title" id="hpChTitle" style="margin-bottom:0">🧭 Cohort · mês da venda × mês do lead</div></div>' +
-      '<div class="cv-sub" id="hpChSub" style="margin-top:2px"></div><div class="ch-ctl" id="hpChCtl"></div><div id="hpChBody" style="overflow-x:auto"></div><div class="ch-lei" id="hpChLei"></div>' +
+      '<div class="cv-sub" id="hpChSub" style="margin-top:2px"></div><div class="ch-ctl" id="hpChCtl"></div><div id="hpChBody" style="overflow-x:auto"></div><div class="ch-lei" id="hpChLei"></div><div id="hpChPor"></div>' +
       '<div class="hp-nota" id="hpChNota" style="margin:12px 0 0"></div></div>';
     ref.parentNode.insertBefore(sec, ref.nextSibling);
   }
@@ -5719,7 +5756,7 @@ function renderHapCoh() {
   const todas = keys.length === Object.keys(K.g).length, conv = hapCohVer === "C";
   document.getElementById("hpChSub").innerHTML = "De qual <b>mês de entrada do lead</b> vieram as vidas vendidas em cada mês · só leads das corretoras HapON" + (todas ? "" : " (" + keys.length + " selecionada" + (keys.length > 1 ? "s" : "") + ")") + " · só vidas vendidas pelas corretoras";
   document.getElementById("hpChCtl").innerHTML = "<span>Ver</span>" + '<div class="cp-seg"><button type="button" class="' + (conv ? "" : "on") + '" onclick="hapCohSetVer(\'V\')">Vidas vendidas</button><button type="button" class="' + (conv ? "on" : "") + '" onclick="hapCohSetVer(\'C\')">Conversão</button></div>';
-  if (!keys.length || !L.some(x => x)) { document.getElementById("hpChBody").innerHTML = '<div style="color:#94a3b8;padding:14px 0">Sem leads das corretoras selecionadas no histórico.</div>'; document.getElementById("hpChLei").innerHTML = ""; return; }
+  if (!keys.length || !L.some(x => x)) { document.getElementById("hpChBody").innerHTML = '<div style="color:#94a3b8;padding:14px 0">Sem leads das corretoras selecionadas no histórico.</div>'; document.getElementById("hpChLei").innerHTML = ""; const _p = document.getElementById("hpChPor"); if (_p) _p.innerHTML = ""; return; }
   const pc = (v, l) => l ? hapPct1(v, l) + "%" : "—";
   let h = '<table class="ch-tb"><thead><tr><th>Venda \\ Lead</th>' + M.map((m, c) => "<th" + (c === sel ? ' class="sel"' : "") + ">" + ab(m) + "</th>").join("") + "<th>Total</th></tr></thead><tbody>";
   M.forEach((m, r) => {
@@ -5743,6 +5780,7 @@ function renderHapCoh() {
     }
   }
   document.getElementById("hpChLei").innerHTML = lei;
+  hapCohPor(K, keys, M, ab, conv, sel);
   document.getElementById("hpChNota").innerHTML = "<b>Como é feito:</b> lead = telefone único por corretora e mês, no histórico do portal NDI (desde " + (K.ini || "?") + "). Só entram as vidas <b>vendidas pelas corretoras HapON</b> (as mesmas da aba; FABIO, JOSY e Administrativo ficam fora). A vida é ligada ao lead pelo mesmo telefone, com cadastro no mesmo dia ou depois do lead, até " + (K.ref || "?") +
     "; cada vida conta para o lead <b>mais recente</b> do telefone (entre as corretoras e o HapOn Interno), então nenhuma é contada duas vezes e só aparecem as ligadas a leads das corretoras. <b>Vidas vendidas:</b> % = parte das vidas ligadas da linha que veio de cada mês de lead; “de N · %” = quanto das vidas das corretoras no mês (N = o número da aba, com e sem telefone) veio de um lead das corretoras; o resto não tem telefone ou casa com outro lead. Com corretora marcada, filtra pela corretora do lead. " +
     "<b>Conversão:</b> vidas ÷ leads do mês da coluna (um contato PME pode trazer várias vidas, então não é a Conversão direta); no Total, vidas ÷ leads dos meses até a linha. Leads não têm tipo, por isso não há PF/PME. " +
