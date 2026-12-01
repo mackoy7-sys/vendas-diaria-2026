@@ -5887,8 +5887,9 @@ function renderHapDdd() {
 // Leitura/escrita do xlsx: SheetJS 0.18.5 (cdnjs, com SRI), carregado so' no 1o clique.
 const HAP_BV_XLSX = { url: "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
   sri: "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" };
-const HAP_BV_AREAS_RESERVA = {"006X": "COMPLETO", "026U": "FJS", "1A39": "CLINIPAM", "34A4": "COMPLETO", "5616": "CLINIPAM", "5619": "CLINIPAM", "5769": "COMPLETO", "576A": "COMPLETO", "5771": "COMPLETO", "57A2": "RAISE", "57AA": "RAISE", "5811": "RAISE", "5812": "RAISE", "5813": "RAISE", "5919": "QUINDTECH", "5934": "QUINDTECH", "5935": "QUINDTECH", "5936": "QUINDTECH", "5937": "QUINDTECH", "5971": "F FURTADO", "5973": "F FURTADO", "5974": "F FURTADO", "5978": "FJS", "5981": "FJS", "5982": "FJS", "5984": "FJS", "5999": "CLINIPAM", "599A": "CLINIPAM", "59A6": "QIP", "59A8": "F FURTADO", "5A25": "QIP", "5A26": "QIP", "5A27": "QIP", "5A28": "QIP", "5A39": "F FURTADO", "5A41": "F FURTADO", "5A67": "VHRC AMELS", "5A68": "VHRC AMELS", "5A69": "VHRC AMELS", "5A6A": "VHRC AMELS", "5A71": "VHRC AMELS", "5A72": "W3G OPTAS", "5A73": "W3G OPTAS", "5A74": "W3G OPTAS", "5A75": "W3G OPTAS", "5A76": "W3G OPTAS", "5A77": "F FURTADO", "5A78": "F FURTADO", "611A": "HAPBIT", "6121": "HAPBIT", "6122": "HAPBIT", "6123": "HAPBIT", "6124": "HAPBIT", "613A": "MERIDIAL", "6141": "MERIDIAL", "6142": "MERIDIAL", "6143": "MERIDIAL", "6144": "MERIDIAL", "8878": "F FURTADO"};
-const HAP_BV_MESES = ["JANEIRO", "FEVEREIRO", "MARCO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+const HAP_BV_AREAS_RESERVA = {"006X": "COMPLETO", "026U": "FJS", "1A39": "CLINIPAM", "34A4": "COMPLETO", "5616": "CLINIPAM", "5619": "CLINIPAM", "5769": "COMPLETO", "576A": "COMPLETO", "5771": "COMPLETO", "57A2": "RAISE", "57AA": "RAISE", "5811": "RAISE", "5812": "RAISE", "5813": "RAISE", "5919": "QUINDTECH", "5934": "QUINDTECH", "5935": "QUINDTECH", "5936": "QUINDTECH", "5937": "QUINDTECH", "5971": "F FURTADO", "5973": "F FURTADO", "5974": "F FURTADO", "5978": "FJS", "5981": "FJS", "5982": "FJS", "5984": "FJS", "5999": "CLINIPAM", "599A": "CLINIPAM", "59A6": "QIP", "59A8": "F FURTADO", "5A25": "QIP", "5A26": "QIP", "5A27": "QIP", "5A28": "QIP", "5A39": "F FURTADO", "5A41": "F FURTADO", "5A67": "VHRC AMELS", "5A68": "VHRC AMELS", "5A69": "VHRC AMELS", "5A6A": "VHRC AMELS", "5A71": "VHRC AMELS", "5A72": "W3G OPTAS", "5A73": "W3G OPTAS", "5A74": "W3G OPTAS", "5A75": "W3G OPTAS", "5A76": "W3G OPTAS", "5A77": "F FURTADO", "5A78": "F FURTADO", "611A": "HAPBIT", "6121": "HAPBIT", "6122": "HAPBIT", "6123": "HAPBIT", "6124": "HAPBIT", "613A": "MERIDIAL", "6141": "MERIDIAL", "6142": "MERIDIAL", "6143": "MERIDIAL", "6144": "MERIDIAL", "6177": "FIIBO", "6178": "FIIBO", "6179": "FIIBO", "617A": "FIIBO", "6181": "FIIBO", "8878": "F FURTADO"};
+const HAP_BV_ANO = 2026;   // o painel e' o "Vendas Diaria 2026": o filtro de mes e' sempre desse ano
+const HAP_BV_MESES =["JANEIRO", "FEVEREIRO", "MARCO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
 
 function hapBvAreas() {
   return (typeof HAPON_DATA !== "undefined" && HAPON_DATA && HAPON_DATA.areas) ? HAPON_DATA.areas : HAP_BV_AREAS_RESERVA;
@@ -5907,7 +5908,21 @@ function hapBvCarregaXlsx() {
 
 // Nucleo (testavel fora do navegador): recebe o xlsx da BASE_VIDAS e devolve outro, so' com as linhas cujo CD_AREA_VENDA
 // pertence a uma corretora aceita por `aceita(chave)`. Copia as celulas como estao (tipos, formato de data, largura de coluna).
-function hapBvFiltra(XLSX, buf, areas, aceita) {
+// (01/12/2026) MES_COMPETENCIA vem como serial do Excel (ou texto AAAA-MM...): devolve "AAAA-MM" ou "".
+function hapBvCompetencia(v) {
+  if (v == null || v === "") return "";
+  if (typeof v === "number") {
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000);
+    return d.getUTCFullYear() + "-" + ("0" + (d.getUTCMonth() + 1)).slice(-2);
+  }
+  const m = /^(\d{4})-(\d{2})/.exec(String(v).trim());
+  return m ? m[1] + "-" + m[2] : "";
+}
+
+// `comp` = "AAAA-MM" (opcional): so' entram as vidas dessa competencia. A base `atual` carrega o mes corrente E o anterior
+// (a de 01/12 e' "DEZEMBRO" no nome e tem 9.471 vidas de novembro dentro), entao o mes sai pelo CONTEUDO, nunca pelo nome do arquivo.
+// Devolve `semComp: true` quando a base nao tem a coluna (base antiga) -- ai nada e' filtrado por mes.
+function hapBvFiltra(XLSX, buf, areas, aceita, comp) {
   // sem cellDates: a data fica como serial + formato (com cellDates o SheetJS desloca 28 s por causa do fuso)
   const wb = XLSX.read(buf, { type: "array", cellNF: true, cellStyles: true });
   const nomeAba = wb.SheetNames[0], ws = wb.Sheets[nomeAba];
@@ -5919,6 +5934,12 @@ function hapBvFiltra(XLSX, buf, areas, aceita) {
     if (h && String(h.v).trim() === "CD_AREA_VENDA") { cArea = c; break; }
   }
   if (cArea < 0) throw new Error("a base não tem a coluna CD_AREA_VENDA");
+  let cComp = -1;
+  for (let c = rg.s.c; c <= rg.e.c; c++) {
+    const h = ws[enc({ r: rg.s.r, c: c })];
+    if (h && String(h.v).trim() === "MES_COMPETENCIA") { cComp = c; break; }
+  }
+  const semComp = !!comp && cComp < 0;
   const novo = {}, porCor = {};
   let r2 = rg.s.r;
   for (let c = rg.s.c; c <= rg.e.c; c++) { const h = ws[enc({ r: rg.s.r, c: c })]; if (h) novo[enc({ r: r2, c: c })] = h; }
@@ -5927,6 +5948,10 @@ function hapBvFiltra(XLSX, buf, areas, aceita) {
     const a = ws[enc({ r: r, c: cArea })];
     const cod = a && a.v != null ? String(a.v).trim().toUpperCase() : "";
     if (!cod) continue;
+    if (comp && cComp >= 0) {
+      const k = ws[enc({ r: r, c: cComp })];
+      if (hapBvCompetencia(k ? k.v : null) !== comp) continue;
+    }
     total++;
     const cor = areas[cod];
     if (!cor || !aceita(cor)) continue;
@@ -5935,13 +5960,13 @@ function hapBvFiltra(XLSX, buf, areas, aceita) {
     for (let c = rg.s.c; c <= rg.e.c; c++) { const x = ws[enc({ r: r, c: c })]; if (x) novo[enc({ r: r2, c: c })] = x; }
   }
   const n = r2 - rg.s.r;
-  if (!n) return { n: 0, total: total, porCor: porCor, bytes: null };
+  if (!n) return { n: 0, total: total, porCor: porCor, bytes: null, semComp: semComp };
   novo["!ref"] = XLSX.utils.encode_range({ s: rg.s, e: { r: r2, c: rg.e.c } });
   if (ws["!cols"]) novo["!cols"] = ws["!cols"];
   if (ws["!autofilter"]) novo["!autofilter"] = { ref: novo["!ref"] };
   const wb2 = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb2, novo, nomeAba);
-  return { n: n, total: total, porCor: porCor, bytes: XLSX.write(wb2, { bookType: "xlsx", type: "array" }) };
+  return { n: n, total: total, porCor: porCor, semComp: semComp, bytes: XLSX.write(wb2, { bookType: "xlsx", type: "array" }) };
 }
 
 function hapBvPrefixo() {
@@ -5949,7 +5974,7 @@ function hapBvPrefixo() {
   if (i < 0) throw new Error("escolha um mês no filtro (hoje está em “" + key + "”)");
   const mm = ("0" + (i + 1)).slice(-2);
   const fech = BT_OPCOES.filter(function (o) { return o.prefixo.slice(-3) === "-" + mm && o.prefixo !== BT_PREFIXO; })[0];
-  return { key: key, prefixo: fech ? fech.prefixo : BT_PREFIXO, atual: !fech };
+  return { key: key, prefixo: fech ? fech.prefixo : BT_PREFIXO, atual: !fech, comp: HAP_BV_ANO + "-" + mm };
 }
 
 function hapBvSufixo(chaves) {
@@ -5972,14 +5997,19 @@ function baixarBaseVidasHapon() {
     ocupado("Baixando…");
     return Promise.all([baseTratadaObter(alvo.prefixo), hapBvCarregaXlsx()]).then(function (v) {
       const r = v[0], XLSX = v[1];
-      if (alvo.atual && r.nome.toUpperCase().indexOf("_" + alvo.key) < 0)
-        throw new Error("a base atual do painel não é de " + alvo.key.charAt(0) + alvo.key.slice(1).toLowerCase()
-          + " (arquivo " + r.nome + "), e esse mês ainda não tem base de fechamento guardada.");
+      const mesNoNome = r.nome.toUpperCase().indexOf("_" + alvo.key) >= 0;
       ocupado("Filtrando…");
       return r.blob.arrayBuffer().then(function (buf) {
-        const f = hapBvFiltra(XLSX, buf, hapBvAreas(), aceita);
-        if (!f.n) { alert("A base de " + r.nome + " não tem nenhuma vida das corretoras selecionadas."); return null; }
-        const nome = r.nome.replace(/\.xlsx$/i, "") + hapBvSufixo(chaves) + ".xlsx";
+        // O mes sai pela MES_COMPETENCIA de cada vida (a base atual de 01/12, "DEZEMBRO" no nome, traz novembro dentro).
+        const f = hapBvFiltra(XLSX, buf, hapBvAreas(), aceita, alvo.comp);
+        // Base antiga, sem a coluna: so' o nome do arquivo diz o mes -- se nao bate, nao ha como separar.
+        if (f.semComp && alvo.atual && !mesNoNome)
+          throw new Error("a base atual do painel não é de " + alvo.key.charAt(0) + alvo.key.slice(1).toLowerCase()
+            + " (arquivo " + r.nome + "), e esse mês ainda não tem base de fechamento guardada.");
+        if (!f.n) { alert("A base de " + r.nome + " não tem nenhuma vida das corretoras selecionadas em " + alvo.key.charAt(0) + alvo.key.slice(1).toLowerCase() + "."); return null; }
+        // arquivo de outro mes no nome (ex.: base de 01.12 com as vidas de novembro): marca a competencia no nome baixado
+        const marca = (!mesNoNome && !f.semComp) ? "_COMPETENCIA-" + alvo.key : "";
+        const nome = r.nome.replace(/\.xlsx$/i, "") + marca + hapBvSufixo(chaves) + ".xlsx";
         const url = URL.createObjectURL(new Blob([f.bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
         const a = document.createElement("a");
         a.href = url; a.download = nome;
