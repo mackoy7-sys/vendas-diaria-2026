@@ -14758,15 +14758,24 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
           return i===idxProj?(cardProj!=null?cardProj:(projInt+projCor)):(D.interno[i]+D.corr[i]+D.sintro[i]);});
       }
     }catch(e){}
+    // % do bloco sobre o total do mês (Interno+Sintro+Corretoras); só aparece se o bloco tiver altura p/ o texto
+    var pctFmt=function(v,c2){var t=tot[c2.dataIndex]; return t?Math.round(v/t*100)+'%':'';};
+    var pctVis=function(c2){
+      var v=c2.dataset.data[c2.dataIndex]; if(!v) return false;
+      var b=c2.chart.getDatasetMeta(c2.datasetIndex).data[c2.dataIndex]; if(!b) return false;
+      return Math.abs(b.base-b.y)>=14;
+    };
     var old=Chart.getChart(cv); if(old) old.destroy();
     new Chart(cv,{type:'bar',data:{labels:D.labels,datasets:[
       {label:'HapON Interno',data:D.interno,backgroundColor:'#185FA5',stack:'s',
-       datalabels:{display:function(c2){return D.interno[c2.dataIndex]>tot[c2.dataIndex]*0.18;},color:'#fff',font:{size:10,weight:'700'},formatter:fm}},
+       datalabels:{display:pctVis,color:'#fff',font:{size:11,weight:'700'},formatter:pctFmt}},
       {label:'Sintro',data:D.sintro,backgroundColor:'#00a3a3',stack:'s',
-       datalabels:{display:function(c2){return D.sintro[c2.dataIndex]>tot[c2.dataIndex]*0.12;},color:'#fff',font:{size:10,weight:'700'},formatter:fm}},
+       datalabels:{display:pctVis,color:'#fff',font:{size:11,weight:'700'},formatter:pctFmt}},
       {label:'Corretoras',data:D.corr,backgroundColor:'#E8A33D',stack:'s',
-       datalabels:{display:true,anchor:'end',align:'top',color:'#185FA5',font:{size:11,weight:'800'},
-         formatter:function(v,c2){return fm(tot[c2.dataIndex]);}}}
+       datalabels:{labels:{
+         pct:{display:pctVis,color:'#412402',font:{size:11,weight:'700'},formatter:pctFmt},
+         tot:{display:true,anchor:'end',align:'top',color:'#185FA5',font:{size:11,weight:'800'},
+           formatter:function(v,c2){return fm(tot[c2.dataIndex]);}}}}}
     ].concat(projLinha?[{type:'line',label:'Total realizado (c/ Sintro) · mês atual = Projeção do card',data:projLinha,
        borderColor:'#D85A30',borderDash:[6,4],borderWidth:2.2,pointRadius:3,pointBackgroundColor:'#D85A30',
        tension:.25,order:0,
@@ -14774,7 +14783,11 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
          color:'#D85A30',font:{size:11,weight:'800'},formatter:function(v){return 'Proj: '+fm(v);}}}]:[])
     },options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
       plugins:{legend:{labels:{font:{size:11},usePointStyle:true}},
-        tooltip:{callbacks:{footer:function(it){return 'Total: '+fm(tot[it[0].dataIndex]);}}}},
+        tooltip:{callbacks:{label:function(it){
+          var l=' '+it.dataset.label+': '+fm(it.raw);
+          if(it.dataset.stack==='s'){ var t=tot[it.dataIndex]; if(t) l+=' ('+Math.round(it.raw/t*100)+'%)'; }
+          return l;},
+          footer:function(it){return 'Total: '+fm(tot[it[0].dataIndex]);}}}},
       scales:{x:{stacked:true,ticks:{font:{size:11}}},
               y:{stacked:true,beginAtZero:true,grace:'12%',ticks:{font:{size:10},callback:function(v){return fm(v);}}}}}});
   }
