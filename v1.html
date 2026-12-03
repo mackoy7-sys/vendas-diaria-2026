@@ -14665,6 +14665,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   // Faturamento/ticket = mensalidade contratada (PLANO_VIDAS interno + PLANO_HAPON corretoras, escalonado às vidas do card);
   // SINTRO fica fora (sem valor no dado). Corretoras sem valor no payload (ago/set) entram só nas vidas, não no ticket.
   var modo='v';
+  var rot='n';
   function dadosFT(D){
     var fI=[], fC=[], vT=[], fT=[], tk=[];
     D.labels.forEach(function(_,i){
@@ -14716,6 +14717,17 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     if(sub) sub.textContent=m==='v'?'HapON Interno + Sintro + Corretoras · total no topo'
       :(m==='f'?'mensalidade contratada · interno + corretoras (sem Sintro) · R$ milhões'
                :'faturamento ÷ vidas · interno + corretoras (sem Sintro)');
+    var rg=document.getElementById('cgm2Rot'); if(rg) rg.style.display=(m==='v')?'':'none';
+    if(m==='v'&&sub&&rot==='p') sub.textContent='HapON Interno + Sintro + Corretoras \u00B7 % de cada bloco sobre o total do m\u00EAs \u00B7 total no topo';
+    var cv=document.getElementById('chartMeses2026'); if(cv) desenha(cv);
+  };
+  window.cgm2Rot=function(r){
+    rot=r;
+    var tg=document.getElementById('cgm2Rot');
+    if(tg) Array.prototype.forEach.call(tg.querySelectorAll('.ppo-tg-btn'),function(b){ b.classList.toggle('active',b.getAttribute('data-r')===r); });
+    var sub=document.getElementById('cgm2Sub');
+    if(sub) sub.textContent=r==='p'?'HapON Interno + Sintro + Corretoras \u00B7 % de cada bloco sobre o total do m\u00EAs \u00B7 total no topo'
+      :'HapON Interno + Sintro + Corretoras \u00B7 total no topo';
     var cv=document.getElementById('chartMeses2026'); if(cv) desenha(cv);
   };
   function desenha(cv){
@@ -14760,22 +14772,27 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     }catch(e){}
     // % do bloco sobre o total do mês (Interno+Sintro+Corretoras); só aparece se o bloco tiver altura p/ o texto
     var pctFmt=function(v,c2){var t=tot[c2.dataIndex]; return t?Math.round(v/t*100)+'%':'';};
+    var pctOn=(rot==='p');
     var pctVis=function(c2){
       var v=c2.dataset.data[c2.dataIndex]; if(!v) return false;
       var b=c2.chart.getDatasetMeta(c2.datasetIndex).data[c2.dataIndex]; if(!b) return false;
       return Math.abs(b.base-b.y)>=14;
     };
+    var totLbl={display:true,anchor:'end',align:'top',color:'#185FA5',font:{size:11,weight:'800'},
+      formatter:function(v,c2){return fm(tot[c2.dataIndex]);}};
+    var dlInt=pctOn?{display:pctVis,color:'#fff',font:{size:11,weight:'700'},formatter:pctFmt}
+      :{display:function(c2){return D.interno[c2.dataIndex]>tot[c2.dataIndex]*0.18;},color:'#fff',font:{size:10,weight:'700'},formatter:fm};
+    var dlSin=pctOn?{display:pctVis,color:'#fff',font:{size:11,weight:'700'},formatter:pctFmt}
+      :{display:function(c2){return D.sintro[c2.dataIndex]>tot[c2.dataIndex]*0.12;},color:'#fff',font:{size:10,weight:'700'},formatter:fm};
+    var dlCor=pctOn?{labels:{pct:{display:pctVis,color:'#412402',font:{size:11,weight:'700'},formatter:pctFmt},tot:totLbl}}:totLbl;
     var old=Chart.getChart(cv); if(old) old.destroy();
     new Chart(cv,{type:'bar',data:{labels:D.labels,datasets:[
       {label:'HapON Interno',data:D.interno,backgroundColor:'#185FA5',stack:'s',
-       datalabels:{display:pctVis,color:'#fff',font:{size:11,weight:'700'},formatter:pctFmt}},
+       datalabels:dlInt},
       {label:'Sintro',data:D.sintro,backgroundColor:'#00a3a3',stack:'s',
-       datalabels:{display:pctVis,color:'#fff',font:{size:11,weight:'700'},formatter:pctFmt}},
+       datalabels:dlSin},
       {label:'Corretoras',data:D.corr,backgroundColor:'#E8A33D',stack:'s',
-       datalabels:{labels:{
-         pct:{display:pctVis,color:'#412402',font:{size:11,weight:'700'},formatter:pctFmt},
-         tot:{display:true,anchor:'end',align:'top',color:'#185FA5',font:{size:11,weight:'800'},
-           formatter:function(v,c2){return fm(tot[c2.dataIndex]);}}}}}
+       datalabels:dlCor}
     ].concat(projLinha?[{type:'line',label:'Total realizado (c/ Sintro) · mês atual = Projeção do card',data:projLinha,
        borderColor:'#D85A30',borderDash:[6,4],borderWidth:2.2,pointRadius:3,pointBackgroundColor:'#D85A30',
        tension:.25,order:0,
@@ -14785,7 +14802,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       plugins:{legend:{labels:{font:{size:11},usePointStyle:true}},
         tooltip:{callbacks:{label:function(it){
           var l=' '+it.dataset.label+': '+fm(it.raw);
-          if(it.dataset.stack==='s'){ var t=tot[it.dataIndex]; if(t) l+=' ('+Math.round(it.raw/t*100)+'%)'; }
+          if(pctOn&&it.dataset.stack==='s'){ var t=tot[it.dataIndex]; if(t) l+=' ('+Math.round(it.raw/t*100)+'%)'; }
           return l;},
           footer:function(it){return 'Total: '+fm(tot[it[0].dataIndex]);}}}},
       scales:{x:{stacked:true,ticks:{font:{size:11}}},
@@ -14805,7 +14822,8 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       if(!card){
         card=document.createElement('div'); card.className='chart-card'; card.id='cardMeses2026';
         card.innerHTML='<div class="ppo-card-head"><div class="chart-title" style="margin-bottom:0">\uD83D\uDCCA Resultado m\u00EAs a m\u00EAs \u2014 2026 <span id="cgm2Sub" style="font-weight:400;font-size:11px;color:#64748b">HapON Interno + Sintro + Corretoras \u00B7 total no topo</span></div>'
-          +'<div class="ppo-toggle" id="cgm2Tg"><button class="ppo-tg-btn active" data-m="v" onclick="cgm2Set(\'v\')">Vidas</button><button class="ppo-tg-btn" data-m="f" onclick="cgm2Set(\'f\')">Faturamento</button><button class="ppo-tg-btn" data-m="t" onclick="cgm2Set(\'t\')">Ticket m\u00E9dio</button></div></div>'
+          +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="ppo-toggle" id="cgm2Rot" title="Rótulo dentro dos blocos"><button class="ppo-tg-btn active" data-r="n" onclick="cgm2Rot(\'n\')">Vidas totais</button><button class="ppo-tg-btn" data-r="p" onclick="cgm2Rot(\'p\')">% do total</button></div>'
+          +'<div class="ppo-toggle" id="cgm2Tg"><button class="ppo-tg-btn active" data-m="v" onclick="cgm2Set(\'v\')">Vidas</button><button class="ppo-tg-btn" data-m="f" onclick="cgm2Set(\'f\')">Faturamento</button><button class="ppo-tg-btn" data-m="t" onclick="cgm2Set(\'t\')">Ticket m\u00E9dio</button></div></div></div>'
           +'<div style="position:relative;height:340px"><canvas id="chartMeses2026"></canvas></div>';
       }
       var cv2=document.getElementById('chartMeses2026');
