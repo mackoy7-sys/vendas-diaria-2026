@@ -15498,6 +15498,12 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       '<div class="pr-card"><h3>Participa&ccedil;&atilde;o de cada produto no m&ecirc;s</h3>' +
         '<p class="d">Mostra sempre os quatro &mdash; o filtro de Produto n&atilde;o se aplica aqui, porque composi&ccedil;&atilde;o precisa do todo.</p>' +
         '<canvas id="prdChEmp"></canvas></div>' +
+      '<div class="pr-card pr-scroll"><h3>Quanto o digital pesa em cada produto</h3>' +
+        '<p class="d" id="prdShSub"></p><canvas id="prdChSh"></canvas>' +
+        '<table id="prdShTbl"><thead><tr><th>Produto</th><th>Digital</th><th>Varejo</th>' +
+        '<th>Companhia</th><th>% digital</th><th>1&ordm; quadri</th><th>&Uacute;ltimos 4</th>' +
+        '<th>Varia&ccedil;&atilde;o</th></tr></thead><tbody></tbody><tfoot></tfoot></table>' +
+        '<p class="pr-momt" id="prdShNota"></p></div>' +
       '<div class="pr-card pr-scroll"><table id="prdTbl"><thead><tr><th>Produto</th><th>Jan&ndash;nov</th>' +
         '<th>% do total</th><th>M&eacute;dia jan&ndash;jun</th><th>M&eacute;dia jul&ndash;nov</th><th>Varia&ccedil;&atilde;o</th>' +
         '<th>Jan &rarr; nov</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>' +
@@ -15591,6 +15597,77 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         tooltip:{callbacks:{label:function(c){ var k = ORD[c.datasetIndex];
           return k + ': ' + c.parsed.y.toFixed(1).replace('.',',') + '% (' + nf(B.v[k][c.dataIndex]) + ')'; }}}},
         scales:{x:{stacked:true}, y:{stacked:true, max:100, ticks:{callback:function(v){ return v+'%'; }}}}}});
+
+    // ---- quanto o digital pesa em cada produto ----
+    // independe do seletor de Visao: e por definicao a comparacao entre as duas.
+    (function(){
+      var D = PRD_B.vd.v, C = PRD_B.comp.v;
+      var pp = function(x){ return (x>=0?'+':'−') + Math.abs(x).toFixed(1).replace('.',',') + ' p.p.'; };
+      var um = function(x){ return x.toFixed(1).replace('.',',') + '%'; };
+      var sh = {}, A = 4, Z = MES.length - 4;   // 1o quadrimestre e os ultimos quatro meses
+      ORD.forEach(function(k){
+        sh[k] = MES.map(function(_, i){ return C[k][i] ? +(D[k][i]/C[k][i]*100).toFixed(1) : 0; }); });
+      var shTot = MES.map(function(_, i){
+        var d = 0, c = 0; ORD.forEach(function(k){ d += D[k][i]; c += C[k][i]; });
+        return c ? +(d/c*100).toFixed(1) : 0; });
+
+      var ds = ORD.map(function(k){
+        return {label:k, data:sh[k], borderColor:COR[k], backgroundColor:COR[k],
+                tension:.25, borderWidth:2.5, pointRadius:3}; });
+      ds.push({label:'Companhia (todos)', data:shTot, borderColor:REF, backgroundColor:REF,
+               tension:.25, borderWidth:2, borderDash:[6,4], pointRadius:0,
+               datalabels:{display:false}});
+      mk('prdChSh', {type:'line', data:{labels:MES, datasets:ds},
+        options:{layout:{padding:{top:16,right:20}},
+          plugins:{legend:{position:'bottom'}, datalabels:{display:'auto', anchor:'end', align:'top', offset:3,
+            color:function(c){ return c.dataset.borderColor; }, font:{size:9,weight:'600'},
+            formatter:function(v){ return um(v); }},
+          tooltip:{callbacks:{label:function(c){ var k = c.dataset.label;
+            return k + ': ' + um(c.parsed.y) + (ORD.indexOf(k) >= 0
+              ? ' (' + nf(D[k][c.dataIndex]) + ' de ' + nf(C[k][c.dataIndex]) + ')' : ''); }}}},
+          scales:{y:{beginAtZero:true, ticks:{callback:function(v){ return v + '%'; }}}}}});
+
+      var sd = 0, sv = 0, h = '', s1 = {}, s2 = {}, w1 = {}, w2 = {}, C1 = 0, C2 = 0;
+      ORD.forEach(function(k){
+        var d = soma(D[k]), c = soma(C[k]);
+        var d1 = soma(D[k].slice(0,A)), c1 = soma(C[k].slice(0,A));
+        var d2 = soma(D[k].slice(Z)),   c2 = soma(C[k].slice(Z));
+        s1[k] = c1 ? d1/c1 : 0; s2[k] = c2 ? d2/c2 : 0;
+        w1[k] = c1; w2[k] = c2; C1 += c1; C2 += c2;
+        var dl = (s2[k]-s1[k])*100;
+        sd += d; sv += c - d;
+        h += '<tr><td><span class="pr-dot" style="background:' + COR[k] + '"></span>' + esc(k) + '</td>' +
+             '<td>' + nf(d) + '</td><td>' + nf(c-d) + '</td><td>' + nf(c) + '</td>' +
+             '<td><b>' + um(c ? d/c*100 : 0) + '</b></td>' +
+             '<td>' + um(s1[k]*100) + '</td><td>' + um(s2[k]*100) + '</td>' +
+             '<td class="' + (dl>=0?'up':'dn') + '">' + pp(dl) + '</td></tr>';
+      });
+      document.querySelector('#prdShTbl tbody').innerHTML = h;
+
+      var r1 = 0, r2 = 0, rm = 0;
+      ORD.forEach(function(k){
+        r1 += s1[k] * (w1[k]/C1); r2 += s2[k] * (w2[k]/C2); rm += s1[k] * (w2[k]/C2); });
+      r1 *= 100; r2 *= 100; rm *= 100;
+      var dTot = r2 - r1, eMix = rm - r1, eSh = r2 - rm;
+
+      document.querySelector('#prdShTbl tfoot').innerHTML =
+        '<tr><td>Total</td><td>' + nf(sd) + '</td><td>' + nf(sv) + '</td><td>' + nf(sd+sv) + '</td>' +
+        '<td><b>' + um((sd+sv) ? sd/(sd+sv)*100 : 0) + '</b></td>' +
+        '<td>' + um(r1) + '</td><td>' + um(r2) + '</td>' +
+        '<td class="' + (dTot>=0?'up':'dn') + '">' + pp(dTot) + '</td></tr>';
+
+      document.getElementById('prdShSub').innerHTML =
+        'Fatia do canal digital dentro de cada produto da companhia, m&ecirc;s a m&ecirc;s. ' +
+        'N&atilde;o segue o seletor de Vis&atilde;o &mdash; aqui a compara&ccedil;&atilde;o &eacute; sempre digital contra o total.';
+
+      document.getElementById('prdShNota').innerHTML =
+        'O digital saiu de <b>' + um(r1) + '</b> da companhia no 1&ordm; quadrimestre para <b>' + um(r2) +
+        '</b> nos &uacute;ltimos quatro meses (' + pp(dTot) + '). Separando as duas causas: ' +
+        '<b>' + pp(eMix) + '</b> vem do <b>mix da companhia</b>, que migrou para o PIM, onde o digital &eacute; fraco, ' +
+        'e apenas <b>' + pp(eSh) + '</b> da fatia do digital dentro dos produtos. ' +
+        'No Individual o digital <b>ganhou</b> ' + pp((s2['Individual']-s1['Individual'])*100) +
+        ', chegando a ' + um(sh['Individual'][MES.length-1]) + ' em novembro, o maior do ano.';
+    })();
 
     var listaTk = alvo ? lista : lista.filter(function(k){ return k !== 'Middle I'; });
     var serie = listaTk.map(function(k){
