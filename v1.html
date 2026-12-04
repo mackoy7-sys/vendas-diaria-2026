@@ -15423,6 +15423,11 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       'Individual':    [19933,19110,27293,24772,26298,25971,19013,18453,19197,18108,16835],
       'Administradora':[5353,5437,8061,6356,10082,13080,9811,8824,16457,6501,7863],
       'Middle I':      [2446,2042,2181,1879,3142,2739,3038,2030,3256,2565,2829]}}};
+  // vidas do digital por UF, canal e mes (jan-nov/26), do dash 2025x2026, corte 03/12/2026.
+  // So a Venda Digital tem esta abertura: Companhia e Varejo vem sem UF.
+  var PRD_UF = {'SP':{'PIM':[1911,1751,2484,2045,2051,1454,1542,1984,1672,1933,1826],'Individual':[1847,1472,1797,1772,2015,1946,1342,1350,1397,1445,1432],'Administradora':[8,16,41,14,118,120,121,35,24,84,6],'Middle I':[5,125,79,14,33,34,0,0,104,76,32]},'RN':{'PIM':[29,23,40,29,19,28,43,44,33,75,87],'Individual':[128,95,164,110,159,194,114,129,115,130,136],'Administradora':[0,0,1,3,2,4099,3766,1731,6,271,0],'Middle I':[0,0,1,0,0,0,0,0,0,0,0]},'MG':{'PIM':[172,172,266,153,284,194,280,362,342,416,400],'Individual':[275,238,336,397,537,478,372,318,330,312,366],'Administradora':[4,2,13,6,2,14,5,7,6,6,6],'Middle I':[1,4,12,0,87,0,5,104,0,3,5]},'BA':{'PIM':[94,86,122,85,82,68,83,142,133,124,138],'Individual':[381,363,486,457,559,478,408,487,522,460,479],'Administradora':[3,11,6,3,3,17,11,6,3,14,4],'Middle I':[0,2,1,0,0,0,0,0,0,0,0]},'GO':{'PIM':[110,113,141,90,112,83,152,193,168,184,197],'Individual':[387,314,453,416,443,455,345,371,332,361,404],'Administradora':[9,11,20,10,10,20,11,2,2,6,1],'Middle I':[7,1,69,0,47,6,0,0,0,0,0]},'CE':{'PIM':[57,46,85,54,60,101,83,85,58,103,107],'Individual':[303,364,563,434,451,290,234,198,444,388,333],'Administradora':[1,2,8,1,259,156,112,20,10,38,29],'Middle I':[2,2,0,0,0,0,0,0,0,0,0]},'PE':{'PIM':[78,57,38,27,42,80,44,106,82,86,96],'Individual':[297,315,446,388,398,363,389,414,431,428,428],'Administradora':[1,4,9,2,6,61,65,31,2,10,0],'Middle I':[0,8,0,0,0,0,0,0,0,0,0]},'RJ':{'PIM':[232,205,329,317,275,194,129,240,165,234,219],'Individual':[143,113,183,189,186,203,107,98,120,133,107],'Administradora':[9,15,56,20,14,39,65,44,15,23,0],'Middle I':[0,0,94,0,0,0,0,0,0,46,0]},'PR':{'PIM':[165,134,243,130,133,105,111,171,132,197,156],'Individual':[196,186,255,203,220,233,165,144,132,127,135],'Administradora':[4,2,3,4,4,10,9,4,0,18,8],'Middle I':[3,0,2,0,0,0,0,0,0,0,0]},'PA':{'PIM':[29,15,59,15,20,25,22,56,40,59,96],'Individual':[190,194,265,247,281,211,198,187,232,229,253],'Administradora':[2,0,8,7,2,6,5,0,1,4,1],'Middle I':[0,0,0,0,0,0,0,45,0,14,11]},'DF':{'PIM':[69,62,54,62,47,52,72,99,76,101,105],'Individual':[120,89,159,202,175,201,127,147,139,137,175],'Administradora':[1,3,4,2,1,16,19,5,1,11,1],'Middle I':[0,0,1,0,0,0,0,0,0,0,0]},'RS':{'PIM':[42,61,68,84,81,53,69,95,128,103,135],'Individual':[128,125,143,132,125,167,99,113,96,98,109],'Administradora':[0,0,2,4,1,9,13,2,3,2,1],'Middle I':[0,3,0,0,34,0,0,4,0,0,0]},'AM':{'PIM':[19,40,13,11,21,32,36,64,35,53,71],'Individual':[130,101,114,99,165,116,120,144,137,122,122],'Administradora':[0,3,3,2,3,10,3,2,0,4,2],'Middle I':[0,0,1,0,0,0,89,1,0,33,7]},'AL':{'PIM':[24,6,33,7,2,6,24,22,28,40,34],'Individual':[103,87,141,113,131,107,111,134,125,197,143],'Administradora':[0,1,0,0,1,10,6,0,0,2,0],'Middle I':[0,0,0,0,0,0,0,0,0,54,0]},'PI':{'PIM':[11,12,33,8,12,15,19,39,14,71,49],'Individual':[107,83,174,127,144,126,106,129,120,121,115],'Administradora':[1,1,1,0,0,2,3,0,0,1,2],'Middle I':[0,0,0,0,0,0,0,0,0,1,0]},'SC':{'PIM':[65,74,90,43,44,39,48,90,64,70,119],'Individual':[62,70,97,86,110,74,71,65,64,81,76],'Administradora':[1,0,3,1,4,3,3,0,0,4,1],'Middle I':[0,0,1,0,0,0,0,0,0,0,0]},'MA':{'PIM':[15,9,16,22,22,19,11,29,15,42,66],'Individual':[55,68,110,88,104,118,93,129,119,75,96],'Administradora':[0,1,0,3,0,1,4,1,0,4,0],'Middle I':[6,12,0,0,0,0,0,0,0,1,0]},'MS':{'PIM':[42,45,81,48,91,60,51,72,103,145,156],'Individual':[0,0,0,0,0,0,0,1,0,0,0],'Administradora':[2,30,44,16,30,40,41,45,35,48,7],'Middle I':[7,0,0,0,0,0,0,0,0,0,30]},'SE':{'PIM':[26,8,17,6,14,2,11,18,23,38,10],'Individual':[71,69,93,66,96,92,73,77,99,115,91],'Administradora':[0,0,1,0,1,4,2,1,0,1,0],'Middle I':[0,0,1,0,0,0,0,0,0,0,0]},'PB':{'PIM':[12,8,11,5,27,19,19,35,30,37,13],'Individual':[54,49,61,52,74,49,53,44,51,51,50],'Administradora':[1,0,3,1,0,78,74,20,0,8,1],'Middle I':[0,0,8,0,0,0,0,0,0,0,0]},'MT':{'PIM':[12,30,25,20,0,21,37,43,19,27,41],'Administradora':[3,8,33,20,3,26,21,22,23,25,6],'Middle I':[17,2,0,0,76,2,3,0,0,0,0]},'ES':{'PIM':[2,0,2,0,0,0,0,0,3,8,3],'Individual':[1,0,0,0,0,0,1,0,0,1,0],'Administradora':[0,0,0,0,0,1,0,0,0,0,0]},'AP':{'PIM':[0,0,0,0,0,0,0,0,3,10,3],'Administradora':[0,0,1,0,0,0,1,0,0,0,0]},'RO':{'PIM':[0,0,0,5,0,0,0,0,0,12,0],'Individual':[1,0,0,0,0,0,0,0,0,0,0]},'TO':{'PIM':[0,0,0,0,0,0,0,0,2,11,2],'Individual':[0,0,0,0,1,0,0,0,0,0,0],'Administradora':[0,0,0,0,0,0,0,1,0,1,0]},'AC':{'PIM':[0,0,0,0,0,0,0,0,0,7,5],'Administradora':[0,0,0,0,0,0,1,1,0,0,0]},'RR':{'PIM':[0,0,0,0,0,0,0,0,0,2,0],'Administradora':[0,0,0,0,0,1,1,0,0,0,0]},'-':{'Individual':[1,0,2,0,0,0,0,0,0,0,0]}};
+  var UF_NOME = {'SP':'São Paulo','RN':'Rio Grande do Norte','MG':'Minas Gerais','BA':'Bahia','GO':'Goiás','CE':'Ceará','PE':'Pernambuco','RJ':'Rio de Janeiro','PR':'Paraná','PA':'Pará','DF':'Distrito Federal','RS':'Rio Grande do Sul','AM':'Amazonas','AL':'Alagoas','PI':'Piauí','SC':'Santa Catarina','MA':'Maranhão','MS':'Mato Grosso do Sul','SE':'Sergipe','PB':'Paraíba','MT':'Mato Grosso','ES':'Espírito Santo','AP':'Amapá','RO':'Rondônia','TO':'Tocantins','AC':'Acre','RR':'Roraima','-':'-'};
+  var UFS = Object.keys(PRD_UF);
   var PRD_TK = {
     'Individual':    [372.49,371.20,390.23,387.91,373.59,347.04,369.37,363.94,405.35,394.41],
     'Administradora':[303.34,341.93,349.83,365.10,320.81,305.33,307.43,309.95,383.45,341.86],
@@ -15433,7 +15438,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   var MES_TK = MES.slice(0, 10);   // o ticket ainda vai so ate outubro
   var LINK = 'https://claude.ai/artifact/HouGcvGoCvDf9c6tCTrj53';
 
-  var st = {vis:'comp', prods:ORD.slice()};   // todos marcados no inicio
+  var st = {vis:'comp', prods:ORD.slice(), ufs:UFS.slice()};   // tudo marcado no inicio
   var charts = {};
   var nf = function(v){ return Math.round(v).toLocaleString('pt-BR'); };
   var pc = function(v){ return (v>=0?'+':'−') + Math.abs(v).toFixed(1).replace('.',',') + '%'; };
@@ -15461,6 +15466,18 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     '#prd2026Panel .pr-chip:focus-visible{outline:2px solid ' + NAVY + ';outline-offset:2px}' +
     '#prd2026Panel .pr-todos{font:600 12px Arial,sans-serif;color:' + NAVY + ';background:none;border:0;'
       + 'cursor:pointer;text-decoration:underline;padding:5px 2px}' +
+    '#prd2026Panel .pr-ufwrap{position:relative}' +
+    '#prd2026Panel .pr-ufbtn{font:600 12.5px Arial,sans-serif;padding:6px 12px;border:1px solid #D8DDE6;'
+      + 'border-radius:8px;background:#fff;color:' + NAVY + ';cursor:pointer;min-width:150px;text-align:left}' +
+    '#prd2026Panel .pr-ufpop{position:absolute;top:calc(100% + 6px);left:0;z-index:5;background:#fff;'
+      + 'border:1px solid #D8DDE6;border-radius:10px;box-shadow:0 8px 24px rgba(15,41,123,.14);'
+      + 'padding:10px;width:270px}' +
+    '#prd2026Panel .pr-uflist{max-height:240px;overflow-y:auto;margin-top:8px}' +
+    '#prd2026Panel .pr-ufit{display:flex;align-items:center;gap:8px;font:400 12.5px Arial,sans-serif;'
+      + 'color:#333;padding:3px 2px;cursor:pointer}' +
+    '#prd2026Panel .pr-ufit .q{margin-left:auto;color:' + GRAY + ';font-size:11.5px}' +
+    '#prd2026Panel .pr-aviso{background:#FFF7E8;border:1px solid #F0D9A8;border-radius:8px;'
+      + 'padding:9px 12px;font-size:12.5px;color:#7A5A12;margin-bottom:14px;line-height:1.5}' +
     '#prd2026Panel select{font:13px Arial,sans-serif;padding:6px 9px;border:1px solid #CBD3E0;border-radius:6px;background:#fff;color:' + NAVY + ';font-weight:600;min-width:210px}' +
     '#prd2026Panel .pr-card{background:#fff;border-radius:10px;padding:14px 16px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:14px}' +
     '#prd2026Panel .pr-card h3{font:700 14px Arial,sans-serif;color:' + NAVY + ';margin:0 0 3px}' +
@@ -15505,11 +15522,21 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
             ORD.map(function(k){ return '<button type="button" class="pr-chip on" data-p="' + esc(k) +
               '" aria-pressed="true" style="color:' + COR[k] + '"><i></i>' + esc(k) + '</button>'; }).join('') +
             '<button type="button" class="pr-todos" id="prdTodos">todos</button></div></div>' +
+        '<div class="pr-fg"><span class="pr-lab">Estado</span>' +
+          '<div class="pr-ufwrap">' +
+            '<button type="button" class="pr-ufbtn" id="prdUfBtn" aria-expanded="false">todos os estados</button>' +
+            '<div class="pr-ufpop" id="prdUfPop" hidden>' +
+              '<div class="pr-chips">' +
+                '<button type="button" class="pr-todos" data-u="all">todos</button>' +
+                '<button type="button" class="pr-todos" data-u="top10">10 maiores</button>' +
+                '<button type="button" class="pr-todos" data-u="top5">5 maiores</button></div>' +
+              '<div class="pr-uflist" id="prdUfList"></div></div></div></div>' +
       '</div>' +
       '<div class="pr-note">Dados <b>est&aacute;ticos</b>, jan a nov/26: vidas por canal de venda, com <b>Varejo = Companhia &minus; Venda Digital</b>. ' +
         'Esta tela <b>n&atilde;o</b> acompanha a carga di&aacute;ria nem os filtros do topo &mdash; quando chegar base nova, ' +
         'os n&uacute;meros precisam ser trocados &agrave; m&atilde;o. O <b>ticket vai s&oacute; at&eacute; outubro</b>, porque vem de outra base. ' +
         '<a href="' + LINK + '" target="_blank" rel="noopener">Abrir a an&aacute;lise completa &rarr;</a></div>' +
+      '<div class="pr-aviso" id="prdAviso" hidden></div>' +
       '<div class="pr-kpis" id="prdKpis"></div>' +
       '<div class="pr-card"><h3 id="prdH1">Vidas por m&ecirc;s</h3>' +
         '<p class="d" id="prdH1s"></p><canvas id="prdChLin"></canvas>' +
@@ -15547,18 +15574,44 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     if (!sel.length) sel = ORD.slice();            // nada marcado: mostra tudo
     var todos = sel.length === ORD.length;
     var alvo = sel.length === 1 ? sel[0] : '';     // leitura de produto unico so com um marcado
+
+    // o filtro de Estado so tem dado na Venda Digital; nas outras visoes ele e ignorado
+    var ufsTodos = st.ufs.length === UFS.length;
+    var ufVale = !ufsTodos && st.vis === 'vd';
+    var V = B.v;
+    if (ufVale){
+      V = {};
+      ORD.forEach(function(k){
+        V[k] = MES.map(function(_, i){
+          var s = 0;
+          st.ufs.forEach(function(u){ var a = PRD_UF[u] && PRD_UF[u][k]; if (a) s += a[i]; });
+          return s; }); });
+    }
+    var av = document.getElementById('prdAviso');
+    if (ufsTodos) { av.hidden = true; }
+    else {
+      av.hidden = false;
+      av.innerHTML = st.vis === 'vd'
+        ? '<b>' + st.ufs.length + ' de ' + UFS.length + ' estados</b> no recorte. A abertura por UF vem do '
+          + 'dash 2025&times;2026 (corte 03/12/26) e cobre s&oacute; a Venda Digital &mdash; o gr&aacute;fico de '
+          + 'ticket e o card de participa&ccedil;&atilde;o do digital seguem com o pa&iacute;s inteiro.'
+        : '<b>O filtro de Estado n&atilde;o vale nesta vis&atilde;o.</b> S&oacute; a Venda Digital tem abertura por UF; '
+          + 'Companhia e Varejo vieram sem ela, ent&atilde;o os n&uacute;meros abaixo s&atilde;o do pa&iacute;s inteiro. '
+          + 'Troque a Vis&atilde;o para <b>Venda Digital</b> para o recorte valer.';
+    }
     var U = MES.length - 1;        // indice do ultimo mes fechado
     var N2 = MES.length - 6;       // quantos meses tem a segunda metade
     var lista = sel;
-    var tot = MES.map(function(_, i){ var s = 0; ORD.forEach(function(k){ s += B.v[k][i]; }); return s; });
+    var tot = MES.map(function(_, i){ var s = 0; ORD.forEach(function(k){ s += V[k][i]; }); return s; });
 
     document.getElementById('prdH1').textContent =
       'Vidas por mês — ' + (alvo ? alvo : (todos ? 'os quatro produtos' : sel.join(' + '))) +
-      ' · ' + B.rot + ' · jan–nov/26';
+      ' · ' + B.rot + (ufVale ? ' · ' + st.ufs.length + (st.ufs.length === 1 ? ' estado' : ' estados') : '')
+      + ' · jan–nov/26';
 
     // leitura de ritmo: a serie em foco e o produto escolhido; em "Todos", os quatro somados
     var foco = todos ? tot : MES.map(function(_, i){
-      var s = 0; sel.forEach(function(k){ s += B.v[k][i]; }); return s; });
+      var s = 0; sel.forEach(function(k){ s += V[k][i]; }); return s; });
     var focoRot = alvo ? alvo : (todos ? 'os quatro somados'
       : sel.length + ' produtos: ' + sel.join(', '));
     var m1 = soma(foco.slice(0,6))/6, m2 = soma(foco.slice(6))/N2;
@@ -15590,7 +15643,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     }).join('');
 
     var dsLin = lista.map(function(k){
-      var base = {label:k, data:B.v[k], borderColor:COR[k], backgroundColor:COR[k],
+      var base = {label:k, data:V[k], borderColor:COR[k], backgroundColor:COR[k],
                   tension:.25, borderWidth:2.5, pointRadius:3};
       if (!alvo) return base;
       // produto unico: primeira metade azul, segunda laranja, como na analise completa
@@ -15616,13 +15669,13 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         scales:{y:{beginAtZero:!alvo, ticks:{callback:function(v){ return v>=1000 ? (v/1000)+'k' : v; }}}}}});
 
     mk('prdChEmp', {type:'bar', data:{labels:MES, datasets:ORD.map(function(k){
-      return {label:k, data:B.v[k].map(function(v, i){ return tot[i] ? +(v/tot[i]*100).toFixed(1) : 0; }),
+      return {label:k, data:V[k].map(function(v, i){ return tot[i] ? +(v/tot[i]*100).toFixed(1) : 0; }),
               backgroundColor:COR[k]}; })},
       options:{plugins:{legend:{position:'bottom'}, datalabels:{display:function(c){ return c.dataset.data[c.dataIndex] >= 7; },
           color:'#fff', font:{size:9.5,weight:'700'},
           formatter:function(v){ return Math.round(v) + '%'; }},
         tooltip:{callbacks:{label:function(c){ var k = ORD[c.datasetIndex];
-          return k + ': ' + c.parsed.y.toFixed(1).replace('.',',') + '% (' + nf(B.v[k][c.dataIndex]) + ')'; }}}},
+          return k + ': ' + c.parsed.y.toFixed(1).replace('.',',') + '% (' + nf(V[k][c.dataIndex]) + ')'; }}}},
         scales:{x:{stacked:true}, y:{stacked:true, max:100, ticks:{callback:function(v){ return v+'%'; }}}}}});
 
     // ---- quanto o digital pesa em cada produto ----
@@ -15726,11 +15779,11 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         ? ' Middle I roda com 14 a 277 vidas por mês, então o ticket dele oscila entre R$ 177 e R$ 510.'
         : (alvo ? '' : ' Middle I fica fora deste gráfico por oscilar demais em cima de pouco volume — selecione-o no filtro para vê-lo.'));
 
-    var TJ = 0; ORD.forEach(function(k){ TJ += soma(B.v[k]); });   // sempre os quatro: e a base do %
-    var TS = 0; sel.forEach(function(k){ TS += soma(B.v[k]); });
+    var TJ = 0; ORD.forEach(function(k){ TJ += soma(V[k]); });   // sempre os quatro: e a base do %
+    var TS = 0; sel.forEach(function(k){ TS += soma(V[k]); });
     var h = '';
     lista.forEach(function(k){
-      var a = B.v[k], s = soma(a);
+      var a = V[k], s = soma(a);
       var m1 = soma(a.slice(0,6))/6, m2 = soma(a.slice(6))/N2;
       var vr = (m2/m1-1)*100, jo = (a[U]/a[0]-1)*100;
       h += '<tr><td><span class="pr-dot" style="background:' + COR[k] + '"></span>' + esc(k) + '</td>' +
@@ -15749,7 +15802,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       '<td class="' + (TV>=0?'up':'dn') + '">' + pc(TV) + '</td>' +
       '<td class="' + (TJO>=0?'up':'dn') + '">' + pc(TJO) + '</td></tr>';
 
-    var iI = B.v['Individual'], iP = B.v['PIM'];
+    var iI = V['Individual'], iP = V['PIM'];
     var raz1 = soma(iP.slice(0,6))/soma(iI.slice(0,6))*100, raz2 = iP[U]/iI[U]*100;
     var mI1 = soma(iI.slice(0,6))/6, mI2 = soma(iI.slice(6))/N2;
     var cI = PRD_B.comp.v['Individual'], cP = PRD_B.comp.v['PIM'];
@@ -15769,6 +15822,58 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   }
 
   document.getElementById('prdVis').addEventListener('change', function(){ st.vis = this.value; render(); });
+  // ---- filtro de Estado ----
+  function ufOrdem(){
+    return UFS.slice().sort(function(a, b){ return ufTot(b) - ufTot(a); });
+  }
+  function ufTot(u){
+    var s = 0; ORD.forEach(function(k){ var a = PRD_UF[u][k]; if (a) a.forEach(function(x){ s += x; }); });
+    return s;
+  }
+  function ufPinta(){
+    var n = st.ufs.length;
+    document.getElementById('prdUfBtn').textContent =
+      n === UFS.length ? 'todos os estados' : (n === 1 ? UF_NOME[st.ufs[0]] : n + ' de ' + UFS.length + ' estados');
+    document.querySelectorAll('#prdUfList input').forEach(function(c){
+      c.checked = st.ufs.indexOf(c.value) >= 0; });
+  }
+  (function(){
+    var lista = document.getElementById('prdUfList');
+    lista.innerHTML = ufOrdem().map(function(u){
+      return '<label class="pr-ufit"><input type="checkbox" value="' + u + '" checked> ' +
+        esc(UF_NOME[u]) + '<span class="q">' + nf(ufTot(u)) + '</span></label>'; }).join('');
+    lista.addEventListener('change', function(e){
+      var c = e.target; if (!c || c.type !== 'checkbox') return;
+      var i = st.ufs.indexOf(c.value);
+      if (c.checked && i < 0) st.ufs.push(c.value);
+      if (!c.checked && i >= 0) st.ufs.splice(i, 1);
+      if (!st.ufs.length) st.ufs = UFS.slice();   // nunca deixa vazio
+      ufPinta(); render();
+    });
+    document.getElementById('prdUfPop').addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('button[data-u]') : null;
+      if (!b) return;
+      var o = ufOrdem();
+      if (b.dataset.u === 'all')   st.ufs = UFS.slice();
+      if (b.dataset.u === 'top10') st.ufs = o.slice(0, 10);
+      if (b.dataset.u === 'top5')  st.ufs = o.slice(0, 5);
+      ufPinta(); render();
+    });
+    document.getElementById('prdUfBtn').addEventListener('click', function(){
+      var p = document.getElementById('prdUfPop');
+      p.hidden = !p.hidden;
+      this.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
+    });
+    document.addEventListener('click', function(e){
+      var w = document.querySelector('#prd2026Panel .pr-ufwrap');
+      if (w && !w.contains(e.target)){
+        var p = document.getElementById('prdUfPop');
+        if (p && !p.hidden){ p.hidden = true;
+          document.getElementById('prdUfBtn').setAttribute('aria-expanded', 'false'); }
+      }
+    });
+  })();
+
   document.getElementById('prdProd').addEventListener('click', function(e){
     var b = e.target.closest ? e.target.closest('button') : null;
     if (!b) return;
