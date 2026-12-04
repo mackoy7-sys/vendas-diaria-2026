@@ -15433,7 +15433,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   var MES_TK = MES.slice(0, 10);   // o ticket ainda vai so ate outubro
   var LINK = 'https://claude.ai/artifact/HouGcvGoCvDf9c6tCTrj53';
 
-  var st = {vis:'comp', prod:''};
+  var st = {vis:'comp', prods:ORD.slice()};   // todos marcados no inicio
   var charts = {};
   var nf = function(v){ return Math.round(v).toLocaleString('pt-BR'); };
   var pc = function(v){ return (v>=0?'+':'−') + Math.abs(v).toFixed(1).replace('.',',') + '%'; };
@@ -15452,6 +15452,15 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     '#prd2026Panel .pr-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin:0 0 14px}' +
     '#prd2026Panel .pr-fg{display:flex;flex-direction:column;gap:4px}' +
     '#prd2026Panel .pr-lab{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:' + GRAY + ';font-weight:700}' +
+    '#prd2026Panel .pr-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}' +
+    '#prd2026Panel .pr-chip{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Arial,sans-serif;'
+      + 'padding:5px 11px;border:1px solid #D8DDE6;border-radius:999px;background:#fff;color:' + GRAY + ';cursor:pointer}' +
+    '#prd2026Panel .pr-chip i{width:9px;height:9px;border-radius:2px;background:currentColor;opacity:.35;display:inline-block}' +
+    '#prd2026Panel .pr-chip.on{background:#F2F5FB;border-color:#B9C6DC}' +
+    '#prd2026Panel .pr-chip.on i{opacity:1}' +
+    '#prd2026Panel .pr-chip:focus-visible{outline:2px solid ' + NAVY + ';outline-offset:2px}' +
+    '#prd2026Panel .pr-todos{font:600 12px Arial,sans-serif;color:' + NAVY + ';background:none;border:0;'
+      + 'cursor:pointer;text-decoration:underline;padding:5px 2px}' +
     '#prd2026Panel select{font:13px Arial,sans-serif;padding:6px 9px;border:1px solid #CBD3E0;border-radius:6px;background:#fff;color:' + NAVY + ';font-weight:600;min-width:210px}' +
     '#prd2026Panel .pr-card{background:#fff;border-radius:10px;padding:14px 16px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:14px}' +
     '#prd2026Panel .pr-card h3{font:700 14px Arial,sans-serif;color:' + NAVY + ';margin:0 0 3px}' +
@@ -15492,8 +15501,10 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
           '<option value="vd">Venda Digital (canal digital)</option>' +
           '<option value="var">Varejo (tudo que n&atilde;o &eacute; digital)</option></select></div>' +
         '<div class="pr-fg"><span class="pr-lab">Produto</span>' +
-          '<select id="prdProd"><option value="">Todos</option><option>Individual</option>' +
-          '<option>PIM</option><option>Administradora</option><option>Middle I</option></select></div>' +
+          '<div class="pr-chips" id="prdProd" role="group" aria-label="Produtos">' +
+            ORD.map(function(k){ return '<button type="button" class="pr-chip on" data-p="' + esc(k) +
+              '" aria-pressed="true" style="color:' + COR[k] + '"><i></i>' + esc(k) + '</button>'; }).join('') +
+            '<button type="button" class="pr-todos" id="prdTodos">todos</button></div></div>' +
       '</div>' +
       '<div class="pr-note">Dados <b>est&aacute;ticos</b>, jan a nov/26: vidas por canal de venda, com <b>Varejo = Companhia &minus; Venda Digital</b>. ' +
         'Esta tela <b>n&atilde;o</b> acompanha a carga di&aacute;ria nem os filtros do topo &mdash; quando chegar base nova, ' +
@@ -15531,18 +15542,25 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     charts[id] = new Chart(document.getElementById(id), cfg); }
 
   function render(){
-    var B = PRD_B[st.vis], alvo = st.prod;
+    var B = PRD_B[st.vis];
+    var sel = ORD.filter(function(k){ return st.prods.indexOf(k) >= 0; });
+    if (!sel.length) sel = ORD.slice();            // nada marcado: mostra tudo
+    var todos = sel.length === ORD.length;
+    var alvo = sel.length === 1 ? sel[0] : '';     // leitura de produto unico so com um marcado
     var U = MES.length - 1;        // indice do ultimo mes fechado
     var N2 = MES.length - 6;       // quantos meses tem a segunda metade
-    var lista = alvo ? [alvo] : ORD;
+    var lista = sel;
     var tot = MES.map(function(_, i){ var s = 0; ORD.forEach(function(k){ s += B.v[k][i]; }); return s; });
 
     document.getElementById('prdH1').textContent =
-      'Vidas por mês — ' + (alvo ? alvo : 'os quatro produtos') + ' · ' + B.rot + ' · jan–nov/26';
+      'Vidas por mês — ' + (alvo ? alvo : (todos ? 'os quatro produtos' : sel.join(' + '))) +
+      ' · ' + B.rot + ' · jan–nov/26';
 
     // leitura de ritmo: a serie em foco e o produto escolhido; em "Todos", os quatro somados
-    var foco = alvo ? B.v[alvo] : tot;
-    var focoRot = alvo ? alvo : 'os quatro somados';
+    var foco = todos ? tot : MES.map(function(_, i){
+      var s = 0; sel.forEach(function(k){ s += B.v[k][i]; }); return s; });
+    var focoRot = alvo ? alvo : (todos ? 'os quatro somados'
+      : sel.length + ' produtos: ' + sel.join(', '));
     var m1 = soma(foco.slice(0,6))/6, m2 = soma(foco.slice(6))/N2;
     var dJun = foco[6] - foco[5], perda = soma(foco.slice(6)) - m1*N2;
     var dMet = (m2/m1-1)*100, dMes = (foco[6]/foco[5]-1)*100, dFim = (foco[U]/foco[5]-1)*100;
@@ -15560,7 +15578,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       '</b> vidas/mês em jan–jun contra <b>' + nf(m2) + '</b> em jul–nov (' + pc(dMet) + '). ' +
       'De junho a novembro, ' + pc(dFim) + '.' +
       (alvo ? ' A linha troca de cor na virada do semestre; a tracejada é a média de jan–jun.'
-            : ' Os cartões acima somam os quatro produtos.');
+            : ' Os cartões acima somam ' + (todos ? 'os quatro produtos.' : 'os produtos marcados.'));
 
     document.getElementById('prdMom').innerHTML = MES.map(function(m, i){
       var d = i ? (foco[i]/foco[i-1]-1)*100 : null;
@@ -15614,13 +15632,14 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       var pp = function(x){ return (x>=0?'+':'−') + Math.abs(x).toFixed(1).replace('.',',') + ' p.p.'; };
       var um = function(x){ return x.toFixed(1).replace('.',',') + '%'; };
       var sh = {}, A = 4, Z = MES.length - 4;   // 1o quadrimestre e os ultimos quatro meses
+      var selSh = sel;                          // segue o filtro de Produto
       ORD.forEach(function(k){
         sh[k] = MES.map(function(_, i){ return C[k][i] ? +(D[k][i]/C[k][i]*100).toFixed(1) : 0; }); });
       var shTot = MES.map(function(_, i){
         var d = 0, c = 0; ORD.forEach(function(k){ d += D[k][i]; c += C[k][i]; });
         return c ? +(d/c*100).toFixed(1) : 0; });
 
-      var ds = ORD.map(function(k){
+      var ds = selSh.map(function(k){
         return {label:k, data:sh[k], borderColor:COR[k], backgroundColor:COR[k],
                 tension:.25, borderWidth:2.5, pointRadius:3}; });
       ds.push({label:'Companhia (todos)', data:shTot, borderColor:REF, backgroundColor:REF,
@@ -15637,7 +15656,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
           scales:{y:{beginAtZero:true, ticks:{callback:function(v){ return v + '%'; }}}}}});
 
       var sd = 0, sv = 0, h = '', s1 = {}, s2 = {}, w1 = {}, w2 = {}, C1 = 0, C2 = 0;
-      ORD.forEach(function(k){
+      selSh.forEach(function(k){
         var d = soma(D[k]), c = soma(C[k]);
         var d1 = soma(D[k].slice(0,A)), c1 = soma(C[k].slice(0,A));
         var d2 = soma(D[k].slice(Z)),   c2 = soma(C[k].slice(Z));
@@ -15654,28 +15673,32 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       document.querySelector('#prdShTbl tbody').innerHTML = h;
 
       var r1 = 0, r2 = 0, rm = 0;
-      ORD.forEach(function(k){
+      selSh.forEach(function(k){
         r1 += s1[k] * (w1[k]/C1); r2 += s2[k] * (w2[k]/C2); rm += s1[k] * (w2[k]/C2); });
       r1 *= 100; r2 *= 100; rm *= 100;
       var dTot = r2 - r1, eMix = rm - r1, eSh = r2 - rm;
 
-      document.querySelector('#prdShTbl tfoot').innerHTML =
-        '<tr><td>Total</td><td>' + nf(sd) + '</td><td>' + nf(sv) + '</td><td>' + nf(sd+sv) + '</td>' +
+      document.querySelector('#prdShTbl tfoot').innerHTML = selSh.length === 1 ? '' :
+        '<tr><td>' + (selSh.length === ORD.length ? 'Total' : 'Total dos ' + selSh.length + ' produtos marcados') +
+        '</td><td>' + nf(sd) + '</td><td>' + nf(sv) + '</td><td>' + nf(sd+sv) + '</td>' +
         '<td><b>' + um((sd+sv) ? sd/(sd+sv)*100 : 0) + '</b></td>' +
         '<td>' + um(r1) + '</td><td>' + um(r2) + '</td>' +
         '<td class="' + (dTot>=0?'up':'dn') + '">' + pp(dTot) + '</td></tr>';
 
       document.getElementById('prdShSub').innerHTML =
         'Fatia do canal digital dentro de cada produto da companhia, m&ecirc;s a m&ecirc;s. ' +
-        'N&atilde;o segue o seletor de Vis&atilde;o &mdash; aqui a compara&ccedil;&atilde;o &eacute; sempre digital contra o total.';
+        'Segue o filtro de Produto; <b>n&atilde;o</b> segue o de Vis&atilde;o &mdash; aqui a compara&ccedil;&atilde;o &eacute; ' +
+        'sempre digital contra o total. A linha tracejada &eacute; a companhia inteira, para refer&ecirc;ncia.';
 
       document.getElementById('prdShNota').innerHTML =
         'O digital saiu de <b>' + um(r1) + '</b> da companhia no 1&ordm; quadrimestre para <b>' + um(r2) +
         '</b> nos &uacute;ltimos quatro meses (' + pp(dTot) + '). Separando as duas causas: ' +
         '<b>' + pp(eMix) + '</b> vem do <b>mix da companhia</b>, que migrou para o PIM, onde o digital &eacute; fraco, ' +
         'e apenas <b>' + pp(eSh) + '</b> da fatia do digital dentro dos produtos. ' +
-        'No Individual o digital <b>ganhou</b> ' + pp((s2['Individual']-s1['Individual'])*100) +
-        ', chegando a ' + um(sh['Individual'][MES.length-1]) + ' em novembro, o maior do ano.';
+        (selSh.indexOf('Individual') >= 0
+          ? 'No Individual o digital <b>ganhou</b> ' + pp((s2['Individual']-s1['Individual'])*100) +
+            ', chegando a ' + um(sh['Individual'][MES.length-1]) + ' em novembro, o maior do ano.'
+          : 'N&uacute;meros dos produtos marcados; o Individual, onde o digital ganhou terreno, est&aacute; fora da sele&ccedil;&atilde;o.');
     })();
 
     var listaTk = alvo ? lista : lista.filter(function(k){ return k !== 'Middle I'; });
@@ -15703,7 +15726,8 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         ? ' Middle I roda com 14 a 277 vidas por mês, então o ticket dele oscila entre R$ 177 e R$ 510.'
         : (alvo ? '' : ' Middle I fica fora deste gráfico por oscilar demais em cima de pouco volume — selecione-o no filtro para vê-lo.'));
 
-    var TJ = 0; ORD.forEach(function(k){ TJ += soma(B.v[k]); });
+    var TJ = 0; ORD.forEach(function(k){ TJ += soma(B.v[k]); });   // sempre os quatro: e a base do %
+    var TS = 0; sel.forEach(function(k){ TS += soma(B.v[k]); });
     var h = '';
     lista.forEach(function(k){
       var a = B.v[k], s = soma(a);
@@ -15716,10 +15740,11 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
            '<td class="' + (jo>=0?'up':'dn') + '">' + pc(jo) + '</td></tr>';
     });
     document.querySelector('#prdTbl tbody').innerHTML = h;
-    var T1 = soma(tot.slice(0,6))/6, T2 = soma(tot.slice(6))/N2;
-    var TV = (T2/T1-1)*100, TJO = (tot[U]/tot[0]-1)*100;
-    document.querySelector('#prdTbl tfoot').innerHTML =
-      '<tr><td>Total ' + esc(B.rot) + '</td><td>' + nf(TJ) + '</td><td>100,0%</td>' +
+    var T1 = soma(foco.slice(0,6))/6, T2 = soma(foco.slice(6))/N2;
+    var TV = (T2/T1-1)*100, TJO = (foco[U]/foco[0]-1)*100;
+    document.querySelector('#prdTbl tfoot').innerHTML = sel.length === 1 ? '' :
+      '<tr><td>' + (todos ? 'Total ' + esc(B.rot) : 'Total dos ' + sel.length + ' produtos marcados') + '</td>' +
+      '<td>' + nf(TS) + '</td><td>' + (TS/TJ*100).toFixed(1).replace('.',',') + '%</td>' +
       '<td>' + nf(T1) + '</td><td>' + nf(T2) + '</td>' +
       '<td class="' + (TV>=0?'up':'dn') + '">' + pc(TV) + '</td>' +
       '<td class="' + (TJO>=0?'up':'dn') + '">' + pc(TJO) + '</td></tr>';
@@ -15744,7 +15769,20 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   }
 
   document.getElementById('prdVis').addEventListener('change', function(){ st.vis = this.value; render(); });
-  document.getElementById('prdProd').addEventListener('change', function(){ st.prod = this.value; render(); });
+  document.getElementById('prdProd').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    if (b.id === 'prdTodos'){ st.prods = ORD.slice(); }
+    else {
+      var p = b.dataset.p, i = st.prods.indexOf(p);
+      if (i >= 0) st.prods.splice(i, 1); else st.prods.push(p);
+      if (!st.prods.length) st.prods = ORD.slice();   // nunca deixa vazio
+    }
+    document.querySelectorAll('#prdProd .pr-chip').forEach(function(c){
+      var on = st.prods.indexOf(c.dataset.p) >= 0;
+      c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    render();
+  });
 
   var _sv = window.setView;
   window.setView = function(v){
