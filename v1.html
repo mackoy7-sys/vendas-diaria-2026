@@ -15399,27 +15399,29 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   var AZUL = '#3D65E7', LARANJA = '#FF4E05';   // as duas metades do ano, no produto unico
 
   var PRD_B = {
-    comp:{rot:'Companhia', fonte:'planilha de 18/11/2026, todos os canais de venda',
-      novTxt:'novembro parcial (metade do mes)', v:{
-      'PIM':           [19439,20414,29140,26043,28478,27710,24897,32446,34228,38790],
-      'Individual':    [24913,23505,33335,30350,32672,31872,23541,23132,24202,23119],
-      'Administradora':[5403,5547,8321,6475,10546,17823,14173,10804,16588,7086],
-      'Middle I':      [2494,2201,2451,1893,3419,2781,3135,2184,3360,2793]},
-      nov:{'PIM':18123,'Individual':10823,'Administradora':5630,'Middle I':1307}},
-    vd:{rot:'Venda Digital', fonte:'BASE_DIGITAL_FULL, corte 10/11/2026',
-      novTxt:'novembro ate o dia 10', v:{
-      'PIM':           [3216,2957,4250,3266,3439,2650,2886,3989,3368,4188],
-      'Individual':    [4980,4395,6042,5578,6374,5901,4528,4679,5005,5011],
-      'Administradora':[50,110,260,119,464,4743,4362,1980,131,585],
-      'Middle I':      [48,159,270,14,277,42,97,154,104,228]},
-      nov:{'PIM':925,'Individual':1267,'Administradora':4,'Middle I':13}}};
+    comp:{rot:'Companhia', fonte:'digital + varejo, jan a nov/26', v:{
+      'PIM':           [19439,20414,29140,26043,28478,27710,24897,32446,34228,38790,35948],
+      'Individual':    [24913,23505,33335,30350,32672,31872,23541,23132,24202,23119,21885],
+      'Administradora':[5403,5547,8321,6475,10546,17823,14173,10804,16588,7086,7981],
+      'Middle I':      [2494,2201,2451,1893,3419,2781,3135,2184,3360,2793,2914]}},
+    vd:{rot:'Venda Digital', fonte:'canal digital, jan a nov/26', v:{
+      'PIM':           [3216,2957,4250,3266,3439,2650,2886,3989,3368,4188,4134],
+      'Individual':    [4980,4395,6042,5578,6374,5901,4528,4679,5005,5011,5050],
+      'Administradora':[50,110,260,119,464,4743,4362,1980,131,585,118],
+      'Middle I':      [48,159,270,14,277,42,97,154,104,228,85]}},
+    var:{rot:'Varejo', fonte:'tudo que nao e canal digital, jan a nov/26', v:{
+      'PIM':           [16223,17457,24890,22777,25039,25060,22011,28457,30860,34602,31814],
+      'Individual':    [19933,19110,27293,24772,26298,25971,19013,18453,19197,18108,16835],
+      'Administradora':[5353,5437,8061,6356,10082,13080,9811,8824,16457,6501,7863],
+      'Middle I':      [2446,2042,2181,1879,3142,2739,3038,2030,3256,2565,2829]}}};
   var PRD_TK = {
     'Individual':    [372.49,371.20,390.23,387.91,373.59,347.04,369.37,363.94,405.35,394.41],
     'Administradora':[303.34,341.93,349.83,365.10,320.81,305.33,307.43,309.95,383.45,341.86],
     'PIM':           [258.63,260.10,251.20,258.59,261.26,270.01,256.31,263.33,270.61,261.95],
     'Middle I':      [187.15,217.52,230.73,176.86,262.97,300.53,509.90,290.50,304.52,267.05]};
   var TK_DIV = [326.67,324.46,330.68,339.86,331.60,316.61,320.28,315.84,351.08,333.03];
-  var MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out'];
+  var MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov'];
+  var MES_TK = MES.slice(0, 10);   // o ticket ainda vai so ate outubro
   var LINK = 'https://claude.ai/artifact/HouGcvGoCvDf9c6tCTrj53';
 
   var st = {vis:'comp', prod:''};
@@ -15474,19 +15476,20 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   painel.innerHTML =
     '<div class="pr-wrap">' +
       '<h2>Produtos 2026 &mdash; varia&ccedil;&atilde;o no ano</h2>' +
-      '<p class="pr-sub">Como cada produto andou de janeiro a outubro, e quanto vale a vida de cada um.</p>' +
+      '<p class="pr-sub">Como cada produto andou de janeiro a novembro, no digital e no varejo, e quanto vale a vida de cada um.</p>' +
       '<div class="pr-bar">' +
         '<div class="pr-fg"><span class="pr-lab">Vis&atilde;o</span>' +
           '<select id="prdVis"><option value="comp">Companhia</option>' +
-          '<option value="vd">Venda Digital (canal digital)</option></select></div>' +
+          '<option value="vd">Venda Digital (canal digital)</option>' +
+          '<option value="var">Varejo (tudo que n&atilde;o &eacute; digital)</option></select></div>' +
         '<div class="pr-fg"><span class="pr-lab">Produto</span>' +
           '<select id="prdProd"><option value="">Todos</option><option>Individual</option>' +
           '<option>PIM</option><option>Administradora</option><option>Middle I</option></select></div>' +
       '</div>' +
-      '<div class="pr-note">Dados <b>est&aacute;ticos</b>: planilha de produtos de 18/11/2026 (companhia) e BASE_DIGITAL_FULL ' +
-        'corte 10/11/2026 (Venda Digital e ticket). Esta tela <b>n&atilde;o</b> acompanha a carga di&aacute;ria nem os filtros ' +
-        'do topo &mdash; quando chegar base nova, os n&uacute;meros precisam ser trocados &agrave; m&atilde;o. Novembro fica fora ' +
-        'das m&eacute;dias nas duas vis&otilde;es. <a href="' + LINK + '" target="_blank" rel="noopener">Abrir a an&aacute;lise completa &rarr;</a></div>' +
+      '<div class="pr-note">Dados <b>est&aacute;ticos</b>, jan a nov/26: vidas por canal de venda, com <b>Varejo = Companhia &minus; Venda Digital</b>. ' +
+        'Esta tela <b>n&atilde;o</b> acompanha a carga di&aacute;ria nem os filtros do topo &mdash; quando chegar base nova, ' +
+        'os n&uacute;meros precisam ser trocados &agrave; m&atilde;o. O <b>ticket vai s&oacute; at&eacute; outubro</b>, porque vem de outra base. ' +
+        '<a href="' + LINK + '" target="_blank" rel="noopener">Abrir a an&aacute;lise completa &rarr;</a></div>' +
       '<div class="pr-kpis" id="prdKpis"></div>' +
       '<div class="pr-card"><h3 id="prdH1">Vidas por m&ecirc;s</h3>' +
         '<p class="d" id="prdH1s"></p><canvas id="prdChLin"></canvas>' +
@@ -15495,9 +15498,9 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       '<div class="pr-card"><h3>Participa&ccedil;&atilde;o de cada produto no m&ecirc;s</h3>' +
         '<p class="d">Mostra sempre os quatro &mdash; o filtro de Produto n&atilde;o se aplica aqui, porque composi&ccedil;&atilde;o precisa do todo.</p>' +
         '<canvas id="prdChEmp"></canvas></div>' +
-      '<div class="pr-card pr-scroll"><table id="prdTbl"><thead><tr><th>Produto</th><th>Jan&ndash;out</th>' +
-        '<th>% do total</th><th>M&eacute;dia jan&ndash;jun</th><th>M&eacute;dia jul&ndash;out</th><th>Varia&ccedil;&atilde;o</th>' +
-        '<th>Jan &rarr; out</th><th>Nov (parcial)</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>' +
+      '<div class="pr-card pr-scroll"><table id="prdTbl"><thead><tr><th>Produto</th><th>Jan&ndash;nov</th>' +
+        '<th>% do total</th><th>M&eacute;dia jan&ndash;jun</th><th>M&eacute;dia jul&ndash;nov</th><th>Varia&ccedil;&atilde;o</th>' +
+        '<th>Jan &rarr; nov</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>' +
       '<div class="pr-card"><h3>Ticket m&eacute;dio por m&ecirc;s, em R$ &mdash; sempre Venda Digital</h3>' +
         '<p class="d" id="prdTkSub"></p><canvas id="prdChTk"></canvas></div>' +
       '<div class="pr-read" id="prdRead"></div>' +
@@ -15514,31 +15517,33 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
 
   function render(){
     var B = PRD_B[st.vis], alvo = st.prod;
+    var U = MES.length - 1;        // indice do ultimo mes fechado
+    var N2 = MES.length - 6;       // quantos meses tem a segunda metade
     var lista = alvo ? [alvo] : ORD;
     var tot = MES.map(function(_, i){ var s = 0; ORD.forEach(function(k){ s += B.v[k][i]; }); return s; });
 
     document.getElementById('prdH1').textContent =
-      'Vidas por mês — ' + (alvo ? alvo : 'os quatro produtos') + ' · ' + B.rot + ' · jan–out/26';
+      'Vidas por mês — ' + (alvo ? alvo : 'os quatro produtos') + ' · ' + B.rot + ' · jan–nov/26';
 
     // leitura de ritmo: a serie em foco e o produto escolhido; em "Todos", os quatro somados
     var foco = alvo ? B.v[alvo] : tot;
     var focoRot = alvo ? alvo : 'os quatro somados';
-    var m1 = soma(foco.slice(0,6))/6, m2 = soma(foco.slice(6))/4;
-    var dJun = foco[6] - foco[5], perda = soma(foco.slice(6)) - m1*4;
-    var dMet = (m2/m1-1)*100, dMes = (foco[6]/foco[5]-1)*100, dFim = (foco[9]/foco[5]-1)*100;
+    var m1 = soma(foco.slice(0,6))/6, m2 = soma(foco.slice(6))/N2;
+    var dJun = foco[6] - foco[5], perda = soma(foco.slice(6)) - m1*N2;
+    var dMet = (m2/m1-1)*100, dMes = (foco[6]/foco[5]-1)*100, dFim = (foco[U]/foco[5]-1)*100;
 
     document.getElementById('prdKpis').innerHTML = [
       {l:'Média jan–jun', v:nf(m1), s:nf(soma(foco.slice(0,6))) + ' vidas em 6 meses', c:GRAY},
-      {l:'Média jul–out', v:nf(m2), s:pc(dMet) + ' vs 1º sem', c:dMet>=0?'#0F8A5F':'#C0392B'},
+      {l:'Média jul–nov', v:nf(m2), s:pc(dMet) + ' vs 1º sem', c:dMet>=0?'#0F8A5F':'#C0392B'},
       {l:'Jun → jul', v:(dJun>=0?'+':'−') + nf(Math.abs(dJun)), s:pc(dMes) + ' em um mês', c:dJun>=0?'#0F8A5F':'#C0392B'},
-      {l:(perda>=0?'Ganho acumulado':'Perda acumulada') + ' jul–out', v:(perda>=0?'+':'−') + nf(Math.abs(perda)),
+      {l:(perda>=0?'Ganho acumulado':'Perda acumulada') + ' jul–nov', v:(perda>=0?'+':'−') + nf(Math.abs(perda)),
        s:'vs ritmo do 1º sem', c:perda>=0?'#0F8A5F':'#C0392B'}
     ].map(function(k){ return '<div class="pr-kpi"><div class="l">' + k.l + '</div><div class="v">' + k.v +
       '</div><div class="s" style="color:' + k.c + '">' + k.s + '</div></div>'; }).join('');
 
     document.getElementById('prdH1s').innerHTML = esc(focoRot) + ': média de <b>' + nf(m1) +
-      '</b> vidas/mês em jan–jun contra <b>' + nf(m2) + '</b> em jul–out (' + pc(dMet) + '). ' +
-      'De junho a outubro, ' + pc(dFim) + '.' +
+      '</b> vidas/mês em jan–jun contra <b>' + nf(m2) + '</b> em jul–nov (' + pc(dMet) + '). ' +
+      'De junho a novembro, ' + pc(dFim) + '.' +
       (alvo ? ' A linha troca de cor na virada do semestre; a tracejada é a média de jan–jun.'
             : ' Os cartões acima somam os quatro produtos.');
 
@@ -15595,7 +15600,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
                 tension:.25, borderWidth:2, borderDash:[6,4], pointRadius:0,
                 datalabels:{display:false}});
     var tks = serie.reduce(function(a, s){ return a.concat(s.data); }, []);
-    mk('prdChTk', {type:'line', data:{labels:MES, datasets:serie},
+    mk('prdChTk', {type:'line', data:{labels:MES_TK, datasets:serie},
       options:{layout:{padding:{top:16,right:24}},
         plugins:{legend:{position:'bottom'}, datalabels:{display:'auto', anchor:'end', align:'top', offset:3,
           color:function(c){ return c.dataset.borderColor; }, font:{size:9,weight:'600'},
@@ -15606,8 +15611,8 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     document.getElementById('prdTkSub').innerHTML =
       (st.vis === 'vd' ? 'Mesmo universo da visão escolhida acima.'
         : 'A planilha da companhia traz só quantidade, sem mensalidade. Este gráfico é a <b>Venda Digital</b>, ' +
-          '19,4% do Individual da companhia — não acompanha a visão Companhia.') +
-      ' Eixo ampliado, não começa em zero.' +
+          '19,7% do Individual da companhia — não acompanha a visão escolhida.') +
+      ' Eixo ampliado, não começa em zero. <b>Vai até outubro</b>: a base de mensalidade ainda não tem novembro.' +
       (alvo === 'Middle I'
         ? ' Middle I roda com 14 a 277 vidas por mês, então o ticket dele oscila entre R$ 177 e R$ 510.'
         : (alvo ? '' : ' Middle I fica fora deste gráfico por oscilar demais em cima de pouco volume — selecione-o no filtro para vê-lo.'));
@@ -15616,37 +15621,36 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     var h = '';
     lista.forEach(function(k){
       var a = B.v[k], s = soma(a);
-      var m1 = soma(a.slice(0,6))/6, m2 = soma(a.slice(6))/4;
-      var vr = (m2/m1-1)*100, jo = (a[9]/a[0]-1)*100;
+      var m1 = soma(a.slice(0,6))/6, m2 = soma(a.slice(6))/N2;
+      var vr = (m2/m1-1)*100, jo = (a[U]/a[0]-1)*100;
       h += '<tr><td><span class="pr-dot" style="background:' + COR[k] + '"></span>' + esc(k) + '</td>' +
            '<td>' + nf(s) + '</td><td>' + (s/TJ*100).toFixed(1).replace('.',',') + '%</td>' +
            '<td>' + nf(m1) + '</td><td>' + nf(m2) + '</td>' +
            '<td class="' + (vr>=0?'up':'dn') + '">' + pc(vr) + '</td>' +
-           '<td class="' + (jo>=0?'up':'dn') + '">' + pc(jo) + '</td>' +
-           '<td style="color:' + GRAY + '">' + nf(B.nov[k]) + '</td></tr>';
+           '<td class="' + (jo>=0?'up':'dn') + '">' + pc(jo) + '</td></tr>';
     });
     document.querySelector('#prdTbl tbody').innerHTML = h;
-    var T1 = soma(tot.slice(0,6))/6, T2 = soma(tot.slice(6))/4, TN = 0;
-    ORD.forEach(function(k){ TN += B.nov[k]; });
-    var TV = (T2/T1-1)*100, TJO = (tot[9]/tot[0]-1)*100;
+    var T1 = soma(tot.slice(0,6))/6, T2 = soma(tot.slice(6))/N2;
+    var TV = (T2/T1-1)*100, TJO = (tot[U]/tot[0]-1)*100;
     document.querySelector('#prdTbl tfoot').innerHTML =
       '<tr><td>Total ' + esc(B.rot) + '</td><td>' + nf(TJ) + '</td><td>100,0%</td>' +
       '<td>' + nf(T1) + '</td><td>' + nf(T2) + '</td>' +
       '<td class="' + (TV>=0?'up':'dn') + '">' + pc(TV) + '</td>' +
-      '<td class="' + (TJO>=0?'up':'dn') + '">' + pc(TJO) + '</td>' +
-      '<td style="color:' + GRAY + '">' + nf(TN) + '</td></tr>';
+      '<td class="' + (TJO>=0?'up':'dn') + '">' + pc(TJO) + '</td></tr>';
 
     var iI = B.v['Individual'], iP = B.v['PIM'];
-    var raz1 = soma(iP.slice(0,6))/soma(iI.slice(0,6))*100, raz2 = iP[9]/iI[9]*100;
-    var mI1 = soma(iI.slice(0,6))/6, mI2 = soma(iI.slice(6))/4;
+    var raz1 = soma(iP.slice(0,6))/soma(iI.slice(0,6))*100, raz2 = iP[U]/iI[U]*100;
+    var mI1 = soma(iI.slice(0,6))/6, mI2 = soma(iI.slice(6))/N2;
+    var cI = PRD_B.comp.v['Individual'], cP = PRD_B.comp.v['PIM'];
+    var razComp = cP[U]/cI[U]*100;
     var txt = '<b>' + esc(B.rot) + '</b> (' + esc(B.fonte) + '). O PIM era <b>' + raz1.toFixed(0) +
-      '%</b> do Individual no 1º semestre e em outubro é <b>' + raz2.toFixed(0) + '%</b> — ' +
-      nf(iP[9]) + ' contra ' + nf(iI[9]) + '. O Individual foi de ' + nf(mI1) + ' para ' + nf(mI2) +
+      '%</b> do Individual no 1º semestre e em novembro é <b>' + raz2.toFixed(0) + '%</b> — ' +
+      nf(iP[U]) + ' contra ' + nf(iI[U]) + '. O Individual foi de ' + nf(mI1) + ' para ' + nf(mI2) +
       ' vidas/mês entre as metades do ano (' + pc((mI2/mI1-1)*100) + '), e o conjunto dos quatro, ' + pc(TV) + '.';
     txt += (raz2 >= 100)
       ? ' <b>O PIM já passou o Individual aqui.</b> Não foi perda de volume, foi troca de produto.'
-      : ' <b>Aqui o PIM ainda não passou o Individual</b> — na companhia ele já está em 168%. ' +
-        'O canal digital segue mais concentrado em Individual que o resto da empresa.';
+      : ' <b>Aqui o PIM ainda não passou o Individual</b> — na companhia ele já está em ' +
+        razComp.toFixed(0) + '%. O canal digital segue mais concentrado em Individual que o resto da empresa.';
     txt += ' <b>No ticket</b> (sempre Venda Digital), todo produto subiu entre as metades — Individual +4,0%, ' +
       'PIM +2,3%, Administradora +3,6% — e mesmo assim o ticket da divisão ficou em +0,3%: o preço ' +
       'somou +R$ 8,06 e o mix tirou −R$ 6,67, porque o Individual caiu de 55,8% para 46,6% das vidas.';
