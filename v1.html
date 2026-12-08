@@ -15399,9 +15399,9 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   /* OUTRAS VISUALIZACOES > PRODUTOS 2026 (18/11/2026)
      Variacao dos quatro produtos no ano e ticket por produto.
      DADO ESTATICO, embutido aqui: planilha de produtos de 18/11/2026 (companhia, so quantidade)
-     e BASE_DIGITAL_FULL corte 10/11/2026 (Venda Digital, com mensalidade). NAO le os cubos do
+     e BASE_DIGITAL_FULL corte 03/12/2026 (ticket/mensalidade, jan-nov). NAO le os cubos do
      release e NAO muda com a carga diaria -- quando chegar base nova, trocar PRD_B e PRD_TK.
-     Novembro e parcial nas duas visoes, com cortes diferentes: fica fora das medias.
+     Ticket = media de VL_MENSALIDADE por canal (01 Ind / 02 PIM / 03 MidI / 07 ADM); TK_DIV = todos os canais.
      Dois seletores: Visao (Companhia x Venda Digital) e Produto (todos ou um). */
   if (document.getElementById('prd2026Panel')) return;
 
@@ -15432,13 +15432,13 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   var UF_NOME = {'SP':'São Paulo','RN':'Rio Grande do Norte','MG':'Minas Gerais','BA':'Bahia','GO':'Goiás','CE':'Ceará','PE':'Pernambuco','RJ':'Rio de Janeiro','PR':'Paraná','PA':'Pará','DF':'Distrito Federal','RS':'Rio Grande do Sul','AM':'Amazonas','AL':'Alagoas','PI':'Piauí','SC':'Santa Catarina','MA':'Maranhão','MS':'Mato Grosso do Sul','SE':'Sergipe','PB':'Paraíba','MT':'Mato Grosso','ES':'Espírito Santo','AP':'Amapá','RO':'Rondônia','TO':'Tocantins','AC':'Acre','RR':'Roraima','-':'-'};
   var UFS = Object.keys(PRD_UF);
   var PRD_TK = {
-    'Individual':    [372.49,371.20,390.23,387.91,373.59,347.04,369.37,363.94,405.35,394.41],
-    'Administradora':[303.34,341.93,349.83,365.10,320.81,305.33,307.43,309.95,383.45,341.86],
-    'PIM':           [258.63,260.10,251.20,258.59,261.26,270.01,256.31,263.33,270.61,261.95],
-    'Middle I':      [187.15,217.52,230.73,176.86,262.97,300.53,509.90,290.50,304.52,267.05]};
-  var TK_DIV = [326.67,324.46,330.68,339.86,331.60,316.61,320.28,315.84,351.08,333.03];
+    'Individual':    [372.49,371.20,390.23,387.91,373.59,347.04,369.37,363.94,405.35,394.41,399.73],
+    'Administradora':[303.34,341.93,349.83,365.10,320.81,305.33,307.43,309.95,383.45,341.86,337.90],
+    'PIM':           [258.63,260.10,251.20,258.59,261.26,270.01,256.31,263.33,270.61,261.95,268.31],
+    'Middle I':      [187.15,217.52,230.73,176.86,262.97,300.53,509.90,290.50,304.52,267.05,271.46]};
+  var TK_DIV = [326.67,324.46,330.68,339.86,331.60,316.61,320.28,315.84,351.08,333.03,339.92];
   var MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov'];
-  var MES_TK = MES.slice(0, 10);   // o ticket ainda vai so ate outubro
+  var MES_TK = MES.slice(0, 11);   // ticket ate novembro (BASE_DIGITAL_FULL, corte 03/12)
   var LINK = 'https://claude.ai/artifact/HouGcvGoCvDf9c6tCTrj53';
 
   var st = {vis:'comp', prods:ORD.slice(), ufs:UFS.slice()};   // tudo marcado no inicio
@@ -15537,7 +15537,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       '</div>' +
       '<div class="pr-note">Dados <b>est&aacute;ticos</b>, jan a nov/26: vidas por canal de venda, com <b>Varejo = Companhia &minus; Venda Digital</b>. ' +
         'Esta tela <b>n&atilde;o</b> acompanha a carga di&aacute;ria nem os filtros do topo &mdash; quando chegar base nova, ' +
-        'os n&uacute;meros precisam ser trocados &agrave; m&atilde;o. O <b>ticket vai s&oacute; at&eacute; outubro</b>, porque vem de outra base. ' +
+        'os n&uacute;meros precisam ser trocados &agrave; m&atilde;o. O <b>ticket vai at&eacute; novembro</b> (BASE_DIGITAL_FULL, corte 03/12). ' +
         '<a href="' + LINK + '" target="_blank" rel="noopener">Abrir a an&aacute;lise completa &rarr;</a></div>' +
       '<div class="pr-aviso" id="prdAviso" hidden></div>' +
       '<div class="pr-kpis" id="prdKpis"></div>' +
@@ -15777,7 +15777,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       (st.vis === 'vd' ? 'Mesmo universo da visão escolhida acima.'
         : 'A planilha da companhia traz só quantidade, sem mensalidade. Este gráfico é a <b>Venda Digital</b>, ' +
           '19,7% do Individual da companhia — não acompanha a visão escolhida.') +
-      ' Eixo ampliado, não começa em zero. <b>Vai até outubro</b>: a base de mensalidade ainda não tem novembro.' +
+      ' Eixo ampliado, não começa em zero. <b>Vai até novembro</b> (base de mensalidade, corte 03/12).' +
       (alvo === 'Middle I'
         ? ' Middle I roda com 14 a 277 vidas por mês, então o ticket dele oscila entre R$ 177 e R$ 510.'
         : (alvo ? '' : ' Middle I fica fora deste gráfico por oscilar demais em cima de pouco volume — selecione-o no filtro para vê-lo.'));
@@ -15818,9 +15818,9 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       ? ' <b>O PIM já passou o Individual aqui.</b> Não foi perda de volume, foi troca de produto.'
       : ' <b>Aqui o PIM ainda não passou o Individual</b> — na companhia ele já está em ' +
         razComp.toFixed(0) + '%. O canal digital segue mais concentrado em Individual que o resto da empresa.';
-    txt += ' <b>No ticket</b> (sempre Venda Digital), todo produto subiu entre as metades — Individual +4,0%, ' +
-      'PIM +2,3%, Administradora +3,6% — e mesmo assim o ticket da divisão ficou em +0,3%: o preço ' +
-      'somou +R$ 8,06 e o mix tirou −R$ 6,67, porque o Individual caiu de 55,8% para 46,6% das vidas.';
+    txt += ' <b>No ticket</b> (sempre Venda Digital, jan–nov), todo produto subiu entre as metades — Individual +3,4%, ' +
+      'PIM +1,6%, Administradora +1,5% — e mesmo assim o ticket da divisão ficou em +1,1% (R$ 328 → R$ 332): o preço ' +
+      'somou +R$ 10,37 e o mix tirou −R$ 6,65, porque o Individual caiu de 55,8% para 47,9% das vidas.';
     document.getElementById('prdRead').innerHTML = txt;
   }
 
