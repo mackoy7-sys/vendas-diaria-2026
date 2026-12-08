@@ -15523,7 +15523,13 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     '#prd2026Panel .pr-rt .r{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;'
       + 'color:' + GRAY + ';font-weight:700}' +
     '#prd2026Panel .pr-rt .c{font-size:23px;font-weight:700;color:' + NAVY + ';line-height:1.2;'
-      + 'font-variant-numeric:tabular-nums}' +
+      + 'font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}' +
+    '#prd2026Panel .pr-rt .c em{font:600 10.5px Arial,sans-serif;font-style:normal;'
+      + 'letter-spacing:.04em;text-transform:uppercase;color:' + GRAY + '}' +
+    '#prd2026Panel .pr-rt .c em.trava{color:#B36A00}' +
+    '#prd2026Panel .pr-trava{display:inline-block;font:600 9.5px Arial,sans-serif;letter-spacing:.04em;'
+      + 'text-transform:uppercase;color:#B36A00;background:#FFF3D6;border-radius:4px;'
+      + 'padding:1px 5px;margin-left:5px;vertical-align:1px}' +
     '#prd2026Panel .pr-rt .v{font-size:11.5px;color:' + GRAY + ';font-variant-numeric:tabular-nums}' +
     '#prd2026Panel .pr-rt .b{height:5px;border-radius:3px;background:#E6EAF2;margin:6px 0 5px;overflow:hidden}' +
     '#prd2026Panel .pr-rt .b i{display:block;height:5px;border-radius:3px}' +
@@ -15534,6 +15540,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     '#prd2026Panel tr.pr-uf td{font-size:12.5px}' +
     '#prd2026Panel tr.pr-uf td:first-child{padding-left:26px;font-weight:400}' +
     '#prd2026Panel .pr-mute{color:#A8B2C4}' +
+    '#prd2026Panel tr.pr-rg td.pr-mute,#prd2026Panel tfoot td.pr-mute{color:#A8B2C4;font-weight:600}' +
     '#prd2026Panel .pr-tog{display:inline-flex;border:1px solid #D8DDE6;border-radius:7px;overflow:hidden}' +
     '#prd2026Panel .pr-tog button{font:600 12px Arial,sans-serif;padding:6px 11px;border:0;'
       + 'background:#fff;color:' + GRAY + ';cursor:pointer}' +
@@ -15940,11 +15947,13 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         '<div class="v">fora do recorte</div></div>';
       var c = regTaxa(x), d = c === null ? 0 : c - media;
       return '<div class="pr-rt"><div class="r">' + esc(r) + '</div>' +
-        '<div class="c">' + (c === null ? '—' : c.toFixed(1).replace('.', ',') + '%') + '</div>' +
+        '<div class="c">' + (c === null ? '—' : c.toFixed(1).replace('.', ',') + '%') +
+          '<em' + (todosG ? '' : ' class="trava"') + '>convers&atilde;o' +
+          (todosG ? '' : ' &middot; todos os produtos') + '</em></div>' +
         '<div class="b"><i style="width:' + (maxc ? Math.max(3, 100 * (c || 0) / maxc) : 0) +
           '%;background:' + (d >= 0 ? '#0F8A5F' : '#C0392B') + '"></i></div>' +
-        '<div class="v">' + nf(x.vd) + ' vidas · ' +
-        (TV ? (100 * x.vd / TV).toFixed(1).replace('.', ',') : '0') + '% das vendas</div></div>';
+        '<div class="v"><b>' + nf(x.vd) + '</b> vidas ' + (todosG ? '' : 'de ' + esc(g.join(' + ')) + ' ') +
+        '&middot; ' + (TV ? (100 * x.vd / TV).toFixed(1).replace('.', ',') : '0') + '% das vendas</div></div>';
     }).join('');
 
     // --- grafico: barra de vendas + linha de conversao ---
@@ -15952,9 +15961,11 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     mk('prdChReg', {
       type:'bar',
       data:{labels:ordem, datasets:[
-        {label:'Vendas (vidas)', data:ordem.map(function(r){ return porK[r].vd; }),
+        {label:'Vendas' + (todosG ? '' : ' de ' + g.join(' + ')) + ' (vidas)',
+         data:ordem.map(function(r){ return porK[r].vd; }),
          backgroundColor:'#1539AA', borderRadius:4, yAxisID:'y', order:2},
-        {label:'Conversão', type:'line', data:ordem.map(function(r){ return regTaxa(porK[r]); }),
+        {label:'Conversão' + (todosG ? '' : ' (todos os produtos)'), type:'line',
+         data:ordem.map(function(r){ return regTaxa(porK[r]); }),
          borderColor:'#FF4E05', backgroundColor:'#FF4E05', borderWidth:2.5, tension:.25,
          pointRadius:4, yAxisID:'y2', order:1}]},
       options:{responsive:true, maintainAspectRatio:false,
@@ -15974,14 +15985,22 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     // --- tabela ---
     function cols(x, abre){
       var c = regTaxa(x), d = c === null ? null : c - media;
+      var mu = todosG ? '' : ' class="pr-mute"';   // o funil nao segue o filtro de produto
       return '<td>' + nf(x.vd) + '</td>' +
         '<td>' + (TV ? (100 * x.vd / TV).toFixed(1).replace('.', ',') + '%' : '—') + '</td>' +
-        '<td>' + nf(x.l) + '</td><td>' + nf(x.v) + '</td>' +
-        '<td>' + (c === null ? '<span class="pr-mute">—</span>' : c.toFixed(1).replace('.', ',') + '%') + '</td>' +
-        '<td class="' + (d === null ? 'pr-mute' : (d >= 0 ? 'up' : 'dn')) + '">' +
+        '<td' + mu + '>' + nf(x.l) + '</td><td' + mu + '>' + nf(x.v) + '</td>' +
+        '<td' + mu + '>' + (c === null ? '<span class="pr-mute">—</span>' : c.toFixed(1).replace('.', ',') + '%') + '</td>' +
+        '<td class="' + (!todosG || d === null ? 'pr-mute' : (d >= 0 ? 'up' : 'dn')) + '">' +
         (d === null ? '—' : (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1).replace('.', ',') + ' p.p.') +
         '</td>';
     }
+    var selo = todosG ? '' : '<span class="pr-trava">todos os produtos</span>';
+    document.querySelector('#prdRegTbl thead').innerHTML =
+      '<tr><th>Regi&atilde;o / estado</th>' +
+      '<th>Vendas' + (todosG ? '' : '<br><span style="text-transform:none;letter-spacing:0">' +
+        esc(g.join(' + ')) + '</span>') + '</th><th>% do total</th>' +
+      '<th>Leads' + selo + '</th><th>Vidas do funil' + selo + '</th>' +
+      '<th>Convers&atilde;o' + selo + '</th><th>vs m&eacute;dia</th></tr>';
     var h = '';
     linhas.forEach(function(x){
       var ab = st.reg === x.k;
@@ -15993,13 +16012,18 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     });
     document.querySelector('#prdRegTbl tbody').innerHTML = h ||
       '<tr><td colspan="7" class="pr-mute">Nenhum estado no recorte.</td></tr>';
+    var muT = todosG ? '' : ' class="pr-mute"';
     document.querySelector('#prdRegTbl tfoot').innerHTML =
-      '<tr><td>Brasil</td><td>' + nf(TV) + '</td><td>100,0%</td><td>' + nf(TL) + '</td>' +
-      '<td>' + nf(TF) + '</td><td>' + media.toFixed(1).replace('.', ',') + '%</td><td>—</td></tr>';
+      '<tr><td>Brasil</td><td>' + nf(TV) + '</td><td>100,0%</td><td' + muT + '>' + nf(TL) + '</td>' +
+      '<td' + muT + '>' + nf(TF) + '</td><td' + muT + '>' + media.toFixed(1).replace('.', ',') + '%</td>' +
+      '<td class="pr-mute">—</td></tr>';
 
     document.getElementById('prdRegSub').innerHTML =
       'Vendas de <b>' + (todosG ? 'todos os produtos' : esc(g.join(' + '))) + '</b>, jan&ndash;nov/26. ' +
-      'Clique na regi&atilde;o para abrir os estados.';
+      'Clique na regi&atilde;o para abrir os estados.' +
+      (todosG ? '' : ' <b style="color:#B36A00">O filtro de Produto move s&oacute; a coluna de Vendas</b> ' +
+        '&mdash; leads e convers&atilde;o seguem com todos os produtos, porque a base de lead n&atilde;o ' +
+        'tem essa abertura. As colunas travadas aparecem apagadas.');
     document.getElementById('prdRegNota').innerHTML =
       '<b>Duas bases, de prop&oacute;sito.</b> A coluna <b>Vendas</b> vem da abertura por produto do dash ' +
       '2025&times;2026 (Venda Digital, UF da venda). <b>Leads</b>, <b>Vidas do funil</b> e ' +
