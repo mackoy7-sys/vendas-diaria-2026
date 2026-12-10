@@ -4887,7 +4887,7 @@ function hapGaranteAba() {
   <div class="chart-grid-2" id="hpLdSec">
     <div class="chart-card full">
       <div class="ppo-card-head"><div class="chart-title" id="hpLdTitle" style="margin-bottom:0">🎯 Métricas por corretora</div></div>
-      <table class="hp-tb"><thead><tr><th>Corretora</th><th title="Leads únicos: telefone contado uma vez por corretora no mês">Leads únicos</th><th>Vidas</th><th title="Vidas de PF">PF</th><th title="Vidas de PME">PME</th><th>Faturamento</th><th>Ticket médio</th><th>Conversão</th></tr></thead><tbody id="hpLdTb"></tbody></table>
+      <table class="hp-tb"><thead><tr><th>Corretora</th><th title="Leads únicos: telefone contado uma vez por corretora no mês">Leads únicos</th><th>Vidas</th><th title="Projeção do mês: média por dia útil até D-2 × dias úteis do mês (mesma regra do total)">Projeção</th><th title="Meta do mês da corretora (distribuição da meta geral)">Meta</th><th title="Projeção ÷ meta">Proj. ÷ meta</th><th title="Vidas de PF">PF</th><th title="Vidas de PME">PME</th><th>Faturamento</th><th>Ticket médio</th><th>Conversão</th></tr></thead><tbody id="hpLdTb"></tbody></table>
     </div>
   </div>
   <div class="chart-grid-2" id="hpOrcSec" style="display:none">
@@ -5045,8 +5045,11 @@ function haponAbaAtiva() { const p = document.getElementById("haponPanel"); retu
 // rtToggle do ranking). A meta de 3.000 JA' FAZ PARTE do total de 13.300: o Total geral so' passa a somar as
 // vidas/projecao da HapON nos meses que tem meta aqui (senao o total antigo ficaria diferente do publicado).
 // Fonte = HAPON_DATA (relatorios PF/PME), a mesma do card "HAPON CORRETORAS" -- nao a CONFIG.haponRanking antiga.
-const HAP_META = { OUTUBRO: 3000, NOVEMBRO: 1000 };   // vidas/mes; mes sem entrada = sem meta (linha aparece, total nao muda)
+const HAP_META = { OUTUBRO: 3000, NOVEMBRO: 1000, DEZEMBRO: 1500 };   // vidas/mes; mes sem entrada = sem meta (linha aparece, total nao muda)
 function hapMetaDoMes(key) { return HAP_META[key] != null ? HAP_META[key] : null; }
+// HAPON_PROJ_CORRETORA (10/12/2026): meta por corretora (chave interna) = coluna META ARREDONDADA da planilha de distribuicao; mes sem entrada = sem meta por corretora
+const HAP_META_COR = { DEZEMBRO: { "F FURTADO": 627, "RAISE": 209, "VHRC AMELS": 160, "W3G OPTAS": 130, "HAPBIT": 90, "QUINDTECH": 84, "FJS": 75, "CLINIPAM": 75, "MERIDIAL": 50 } };
+function hapMetaCor(key, nome) { const M = HAP_META_COR[key]; return M && M[nome] != null ? M[nome] : null; }
 // HAPON_META_TOTAL (12/11/2026): a linha HapON entra no Total geral dos meses com meta (ranking, cards, graficos), e o Total geral
 // compara contra uma meta que JA' contem a HapON (outubro: 13.300 da planilha). Quando a planilha ainda nao trouxe a meta do Total
 // (0, caso de novembro), ela = soma das metas das gestoes + a da HapON. Meta do Total > 0 vinda da planilha manda; nao mexe.
@@ -5086,6 +5089,12 @@ function hapRankingDados() {
   const ref = (diaFim / CONFIG.diasNoMes) * 100;
   return { D, key, m, meta, vidasMes, pf, pme, real, ratio, proj, ant, ref };
 }
+// projecao de UMA corretora = mesma regra do total (hapProjecao/projAncora) sobre a serie diaria dela.
+function hapProjCorretora(m, nome, vidas) {
+  const s = new Array(CONFIG.diasNoMes).fill(0);
+  (m.porDia || []).forEach(d => { if (d.dia >= 1 && d.dia <= CONFIG.diasNoMes) s[d.dia - 1] += (d.por && d.por[nome]) || 0; });
+  return hapProjecao(vidas || 0, s).proj;
+}
 function hapRankingLinha() {
   const tbody = document.getElementById("tabela");
   if (!tbody) return;
@@ -5119,8 +5128,9 @@ function hapRankingLinha() {
   Object.keys(lcRk).forEach(k => { if (lcRk[k] > 0 && !linhasRk.some(c => c.nome === k)) linhasRk.push({ nome: k, vidas: 0, pf: 0, pme: 0 }); });
   linhasRk.sort((a, b) => b.vidas - a.vidas).forEach((c, ci) => {
     const cid = gid + "_c" + ci, vs = m.porVendedor.filter(v => v.corretora === c.nome);
+    const mc = hapMetaCor(key, c.nome), pjc = c.vidas > 0 ? hapProjCorretora(m, c.nome, c.vidas) : 0;
     html += sub(gid, "#f4f7fb", 30, HAP_NOME[c.nome] || c.nome, cid, [
-      hapRkTd(rlHapLeads(key, c.nome) == null ? "—" : fmt(rlHapLeads(key, c.nome))), hapRkTd(fmt(c.vidas)), rlConvTd(c.vidas, rlHapLeads(key, c.nome)), hapRkTd(trio[0]), '<td class="td-right">—</td>', hapRkTd("—"), '<td class="td-right">—</td>',
+      hapRkTd(rlHapLeads(key, c.nome) == null ? "—" : fmt(rlHapLeads(key, c.nome))), hapRkTd(fmt(c.vidas)), rlConvTd(c.vidas, rlHapLeads(key, c.nome)), hapRkTd(mc != null ? fmt(mc) : trio[0]), '<td class="td-right">' + (mc != null ? badge(c.vidas / mc * 100) : "—") + "</td>", hapRkTd(c.vidas > 0 ? fmt(pjc) : "—"), '<td class="td-right">' + (mc != null && c.vidas > 0 ? (pjc / mc * 100).toFixed(1) + "%" : "—") + "</td>",
       hapRkTd(vs.length ? (c.vidas / vs.length).toFixed(1) : "—"), hapRkTd(vs.length ? fmt(vs.length) : "—"), '<td class="td-right">—</td>',
       hapRkTd(fmt(c.pf)), hapRkTd(fmt(c.pme)), hapRkTd(0)], cid);
     vs.forEach(v => {
@@ -5779,14 +5789,15 @@ function renderHaponCorr() {
     // faturamento = mensalidade contratada da corretora no mês (payload porCorretora.valor); ticket = faturamento ÷ vidas
     const fatDe = k => (m.porCorretora.find(x => x.nome === k) || {}).valor || 0;
     const celPM = k => { const x = m.porCorretora.find(y => y.nome === k) || {}; return "<td>" + hapFmt(x.pf || 0) + "</td><td>" + hapFmt(x.pme || 0) + "</td>"; };
+    const celProj = (k, v) => { const mc = hapMetaCor(key, k), pj = v > 0 ? hapProjCorretora(m, k, v) : null; return "<td>" + (pj != null ? hapFmt(pj) : "—") + "</td><td>" + (mc != null ? hapFmt(mc) : "—") + "</td><td>" + (mc != null && pj != null ? hapPct1(pj, mc) + "%" : "—") + "</td>"; };
     const celFat = (k, v) => v ? "<td>" + brl(fatDe(k), 0) + "</td><td>" + brl(fatDe(k) / v, 2) + "</td>" : "<td>—</td><td>—</td>";
     document.getElementById("hpLdTb").innerHTML = presentes.map(k => {
       const off = hapOn(k) ? "" : ' class="off"', dot = '<i class="hp-sw" style="background:' + HAP_COR[k] + '"></i>';
-      if (!HAP_COM_VENDA.includes(k)) return "<tr" + off + "><td>" + dot + HAP_NOME[k] + "</td><td>" + hapFmt(leadsDe(k)) + '</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#999">sem venda no painel</td></tr>';
-      if (!emLeads(k)) return "<tr" + off + "><td>" + dot + HAP_NOME[k] + "</td><td>—</td><td>" + hapFmt(vid[k] || 0) + "</td>" + celPM(k) + celFat(k, vid[k] || 0) + '<td style="color:#999">fora da contagem de leads</td></tr>';
+      if (!HAP_COM_VENDA.includes(k)) return "<tr" + off + "><td>" + dot + HAP_NOME[k] + "</td><td>" + hapFmt(leadsDe(k)) + '</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td style="color:#999">sem venda no painel</td></tr>';
+      if (!emLeads(k)) return "<tr" + off + "><td>" + dot + HAP_NOME[k] + "</td><td>—</td><td>" + hapFmt(vid[k] || 0) + "</td>" + celProj(k, vid[k] || 0) + celPM(k) + celFat(k, vid[k] || 0) + '<td style="color:#999">fora da contagem de leads</td></tr>';
       const v = vid[k] || 0, l = leadsDe(k), w = maxC ? Math.round(70 * (100 * v / l) / maxC) : 0;
       const lb = (ldBru[k] || 0), tip = lb > l ? ' title="' + hapFmt(lb) + ' leads brutos no portal (' + hapFmt(lb - l) + ' repetidos)"' : "";
-      return "<tr" + off + "><td>" + dot + HAP_NOME[k] + "</td><td" + tip + ">" + hapFmt(l) + "</td><td>" + hapFmt(v) + "</td>" + celPM(k) + celFat(k, v) + "<td>" +
+      return "<tr" + off + "><td>" + dot + HAP_NOME[k] + "</td><td" + tip + ">" + hapFmt(l) + "</td><td>" + hapFmt(v) + "</td>" + celProj(k, v) + celPM(k) + celFat(k, v) + "<td>" +
         (l ? '<span class="hp-cb" style="width:' + w + 'px"></span>' + hapPct1(v, l) + "%" : "sem lead") + "</td></tr>";
     }).join("");
     const ex = L.excluidos || {};
