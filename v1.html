@@ -659,6 +659,7 @@
           <button role="menuitem" data-out="LEADS" onclick="escolheOut('LEADS')"><b>📈 Leads</b></button>
           <button role="menuitem" data-out="COHORT" onclick="escolheOut('COHORT')"><b>🧭 Cohort</b></button>
           <button role="menuitem" data-out="LFORA" onclick="escolheOut('LFORA')"><b>🚪 Corretoras</b></button>
+          <button role="menuitem" data-out="DISP" onclick="escolheOut('DISP')"><b>📨 Follow-Up Comercial</b></button>
           <button role="menuitem" data-out="MVM" onclick="escolheOut('MVM')"><b>🧮 MVM</b></button>
           <button role="menuitem" data-out="ASET" onclick="escolheOut('ASET')"><b>📉 Análise Set</b></button>
           <button role="menuitem" data-out="AOUT" onclick="escolheOut('AOUT')"><b>📈 Análise Out</b></button>
@@ -8790,7 +8791,7 @@ function coorteGaranteAba() {
 // ── Menu "Outras visualizações" (30/09/2026): as abas fora das 4 principais num dropdown só ──
 // CASCA como Orçamentos/Comparar: cada item só chama setView(<view de sempre>); o gatilho (data-view
 // OUTRAS) acende e ganha o sufixo " · <nome>" quando uma delas está na tela.
-const OUT_VIEWS = { PROD: "Produtividade", LEADS: "Leads", COHORT: "Cohort", LFORA: "Corretoras", MVM: "MVM",
+const OUT_VIEWS = { PROD: "Produtividade", LEADS: "Leads", COHORT: "Cohort", LFORA: "Corretoras", DISP: "Follow-Up Comercial", MVM: "MVM",
                     ASET: "Análise Set", AOUT: "Análise Out", ANOV: "Análise Nov", VD2026: "Vendas 2026", PRD2026: "Produtos 2026", CANCRET: "Canc. & Retenção", QUARTIS: "Quartis" };
 function fecharOutMenu() {
   const m = document.getElementById("outMenu"); if (m) m.classList.remove("aberto");
@@ -16570,6 +16571,35 @@ const LEADS_FORA_PAINEL = {"mes":"2026-11","vendas_ate":"24/11/2026","gerado":"2
     }
     painel.style.display = 'none';
     _sv.apply(null, arguments);
+  };
+})();
+</script>
+<!-- ABA DISPAROS (aplicar_front_disparos.py; iframe de disparos.html gerado pelo release) -->
+<script>
+(function(){
+  if (document.getElementById('dispPanel')) return;
+  var painel = document.createElement('div');
+  painel.id = 'dispPanel';
+  painel.style.cssText = 'display:none;position:fixed;left:0;right:0;bottom:0;top:0;z-index:800;background:#eef1f5';
+  painel.innerHTML = '<iframe id="dispFrame" style="width:100%;height:100%;border:0" title="Follow-Up Comercial"></iframe>';
+  document.body.appendChild(painel);
+  function pos(){var nb=document.getElementById('navBar');if(!nb)return;var r=nb.getBoundingClientRect();painel.style.top=Math.max(0,r.bottom)+'px';}
+  window.addEventListener('resize', pos);
+  window.addEventListener('scroll', function(){ if (painel.style.display === 'block') pos(); });
+  var _sv = window.setView;
+  window.setView = function(v){
+    if (v === 'DISP') {
+      _sv.call(null, 'CONS');   // os outros paineis se escondem pelos proprios wrappers
+      var f = document.getElementById('dispFrame');
+      if (!f.src) f.src = 'disparos.html?v=' + Date.now();
+      painel.style.display = 'block'; pos(); setTimeout(pos, 80);
+      document.querySelectorAll('.view-tab').forEach(function(x){ x.classList.toggle('active', x.dataset.view === 'OUTRAS'); });
+      var mg = document.getElementById('mesGroup'); if (mg) mg.style.display = 'none';
+      var gg = document.getElementById('gestorGroup'); if (gg) gg.style.display = 'none';
+      return;
+    }
+    painel.style.display = 'none';
+    return _sv.apply(null, arguments);
   };
 })();
 </script>
