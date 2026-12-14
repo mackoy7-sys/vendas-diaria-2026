@@ -15575,7 +15575,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   var LINK = 'https://claude.ai/artifact/HouGcvGoCvDf9c6tCTrj53';
 
   var st = {vis:'comp', prods:ORD.slice(), ufs:UFS.slice(),
-            grp:GORD.slice(), proj:'fora', reg:''};   // tudo marcado no inicio
+            grp:GORD.slice(), proj:'fora', reg:'', canal:false};   // tudo marcado no inicio
   var charts = {};
   var nf = function(v){ return Math.round(v).toLocaleString('pt-BR'); };
   var pc = function(v){ return (v>=0?'+':'−') + Math.abs(v).toFixed(1).replace('.',',') + '%'; };
@@ -15661,6 +15661,9 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     '#prd2026Panel .pr-tog button{font:600 12px Arial,sans-serif;padding:6px 11px;border:0;'
       + 'background:#fff;color:' + GRAY + ';cursor:pointer}' +
     '#prd2026Panel .pr-tog button.on{background:' + NAVY + ';color:#fff}' +
+    '#prd2026Panel .pr-ch{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;'
+      + 'justify-content:space-between;margin-bottom:3px}' +
+    '#prd2026Panel .pr-ch h3{margin:0}' +
     '#prd2026Panel canvas{max-height:330px}';
   document.head.appendChild(css);
 
@@ -15696,7 +15699,10 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         '<a href="' + LINK + '" target="_blank" rel="noopener">Abrir a an&aacute;lise completa &rarr;</a></div>' +
       '<div class="pr-aviso" id="prdAviso" hidden></div>' +
       '<div class="pr-kpis" id="prdKpis"></div>' +
-      '<div class="pr-card"><h3 id="prdH1">Vidas por m&ecirc;s</h3>' +
+      '<div class="pr-card"><div class="pr-ch"><h3 id="prdH1">Vidas por m&ecirc;s</h3>' +
+        '<div class="pr-tog" id="prdCanal">' +
+          '<button type="button" data-c="prod" class="on">por produto</button>' +
+          '<button type="button" data-c="canal">time interno &times; varejo</button></div></div>' +
         '<p class="d" id="prdH1s"></p><canvas id="prdChLin"></canvas>' +
         '<p class="pr-momt">Varia&ccedil;&atilde;o sobre o m&ecirc;s anterior</p>' +
         '<div class="pr-mom" id="prdMom"></div></div>' +
@@ -15782,7 +15788,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     var lista = sel;
     var tot = MES.map(function(_, i){ var s = 0; ORD.forEach(function(k){ s += V[k][i]; }); return s; });
 
-    document.getElementById('prdH1').textContent =
+    if (!st.canal) document.getElementById('prdH1').textContent =
       'Vidas por mês — ' + (alvo ? alvo : (todos ? 'os quatro produtos' : sel.join(' + '))) +
       ' · ' + B.rot + (ufVale ? ' · ' + st.ufs.length + (st.ufs.length === 1 ? ' estado' : ' estados') : '')
       + ' · jan–nov/26';
@@ -15805,7 +15811,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     ].map(function(k){ return '<div class="pr-kpi"><div class="l">' + k.l + '</div><div class="v">' + k.v +
       '</div><div class="s" style="color:' + k.c + '">' + k.s + '</div></div>'; }).join('');
 
-    document.getElementById('prdH1s').innerHTML = esc(focoRot) + ': média de <b>' + nf(m1) +
+    if (!st.canal) document.getElementById('prdH1s').innerHTML = esc(focoRot) + ': média de <b>' + nf(m1) +
       '</b> vidas/mês em jan–jun contra <b>' + nf(m2) + '</b> em jul–nov (' + pc(dMet) + '). ' +
       'De junho a novembro, ' + pc(dFim) + '.' +
       (alvo ? ' A linha troca de cor na virada do semestre; a tracejada é a média de jan–jun.'
@@ -15820,7 +15826,45 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       return '<div style="color:' + (d>=0?'#0F8A5F':'#C0392B') + ';font-weight:600">' + pc(d) + '</div>';
     }).join('');
 
-    var dsLin = lista.map(function(k){
+    // ---- abertura por canal: Companhia = Venda Digital + Varejo, no mesmo grafico ----
+    // Usa PRD_B direto (pais inteiro): a abertura por UF so existe na Venda Digital,
+    // entao nao daria para montar a linha do Varejo num recorte de estado.
+    var CAN3 = [{k:'comp', rot:'Companhia', cor:REF, l:2},
+                {k:'vd',  rot:'Venda Digital (time interno)', cor:AZUL, l:2.8},
+                {k:'var', rot:'Varejo', cor:LARANJA, l:2.8}];
+    function somaCanal(ck){
+      return MES.map(function(_, i){
+        var s = 0; sel.forEach(function(p){ s += PRD_B[ck].v[p][i]; }); return s; });
+    }
+    var dsLin;
+    if (st.canal){
+      var serie = {};
+      CAN3.forEach(function(c){ serie[c.k] = somaCanal(c.k); });
+      dsLin = CAN3.map(function(c){
+        return {label:c.rot, data:serie[c.k], borderColor:c.cor, backgroundColor:c.cor,
+                tension:.25, borderWidth:c.l, pointRadius:c.k === 'comp' ? 2 : 3,
+                borderDash:c.k === 'comp' ? [6,4] : undefined,
+                datalabels:{display:c.k === 'comp' ? false : 'auto'}}; });
+      var cT = soma(serie.comp), dT = soma(serie.vd), vT = soma(serie['var']);
+      var sh0 = serie.comp[0] ? serie.vd[0] / serie.comp[0] * 100 : 0;
+      var shU = serie.comp[U] ? serie.vd[U] / serie.comp[U] * 100 : 0;
+      var dMd = soma(serie.vd.slice(0,6))/6, dM2 = soma(serie.vd.slice(6))/N2;
+      var vMd = soma(serie['var'].slice(0,6))/6, vM2 = soma(serie['var'].slice(6))/N2;
+      document.getElementById('prdH1').innerHTML = 'Vidas por m&ecirc;s &mdash; ' +
+        esc(alvo ? alvo : (todos ? 'os quatro produtos' : sel.join(' + '))) +
+        ' &middot; time interno &times; varejo &middot; jan&ndash;nov/26';
+      document.getElementById('prdH1s').innerHTML =
+        'A Companhia fez <b>' + nf(cT) + '</b> vidas em jan&ndash;nov: <b>' + nf(dT) +
+        '</b> no time interno (' + (cT ? (100*dT/cT).toFixed(1).replace('.', ',') : '0') +
+        '%) e <b>' + nf(vT) + '</b> no varejo. A fatia do digital foi de <b>' +
+        sh0.toFixed(1).replace('.', ',') + '%</b> em janeiro para <b>' +
+        shU.toFixed(1).replace('.', ',') + '%</b> em novembro. ' +
+        'Entre as metades do ano, o time interno ' + pc((dM2/dMd-1)*100) +
+        ' e o varejo ' + pc((vM2/vMd-1)*100) + '. ' +
+        '<b>Pa&iacute;s inteiro</b>: o Varejo n&atilde;o tem abertura por UF, ent&atilde;o o filtro de ' +
+        'Estado n&atilde;o vale neste gr&aacute;fico.';
+    } else
+    dsLin = lista.map(function(k){
       var base = {label:k, data:V[k], borderColor:COR[k], backgroundColor:COR[k],
                   tension:.25, borderWidth:2.5, pointRadius:3};
       if (!alvo) return base;
@@ -15832,7 +15876,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       base.datalabels = {color:function(c){ return c.dataIndex < 6 ? AZUL : LARANJA; }};
       return base;
     });
-    if (alvo) dsLin.push({label:'Média jan–jun (' + nf(m1) + ')',
+    if (alvo && !st.canal) dsLin.push({label:'Média jan–jun (' + nf(m1) + ')',
       data:MES.map(function(){ return m1; }), borderColor:REF, backgroundColor:REF,
       borderWidth:2, borderDash:[6,4], pointRadius:0, datalabels:{display:false}});
 
@@ -15844,7 +15888,8 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         tooltip:{callbacks:{afterBody:function(it){ return 'Total do mês: ' + nf(tot[it[0].dataIndex]); }}}},
         // com os quatro, eixo em zero: a comparacao e de magnitude entre produtos. Com um so,
         // eixo solto, senao a virada do semestre vira uma linha quase reta no alto do grafico.
-        scales:{y:{beginAtZero:!alvo, ticks:{callback:function(v){ return v>=1000 ? (v/1000)+'k' : v; }}}}}});
+        scales:{y:{beginAtZero:st.canal || !alvo,
+          ticks:{callback:function(v){ return v>=1000 ? (v/1000)+'k' : v; }}}}}});
 
     mk('prdChEmp', {type:'bar', data:{labels:MES, datasets:ORD.map(function(k){
       return {label:k, data:V[k].map(function(v, i){ return tot[i] ? +(v/tot[i]*100).toFixed(1) : 0; }),
@@ -16137,7 +16182,25 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
           'Lote n&atilde;o tem lead &mdash; o Rio Grande do Norte infla para 32% e n&atilde;o &eacute; compar&aacute;vel.');
   }
 
-  document.getElementById('prdVis').addEventListener('change', function(){ st.vis = this.value; render(); });
+  document.getElementById('prdVis').addEventListener('change', function(){
+    st.vis = this.value; st.canal = false;   // mexeu na Visao, sai do modo canal
+    canalPinta(); render(); });
+  function canalPinta(){
+    document.querySelectorAll('#prdCanal button').forEach(function(b){
+      b.classList.toggle('on', (b.dataset.c === 'canal') === st.canal); });
+  }
+  document.getElementById('prdCanal').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('button[data-c]') : null;
+    if (!b) return;
+    var quer = b.dataset.c === 'canal';
+    if (quer === st.canal) return;
+    st.canal = quer;
+    if (quer){   // o grafico decompoe a Companhia, entao a Visao vai junto
+      st.vis = 'comp';
+      document.getElementById('prdVis').value = 'comp';
+    }
+    canalPinta(); render();
+  });
   document.getElementById('prdGrp').addEventListener('click', function(e){
     var b = e.target.closest ? e.target.closest('button[data-g]') : null;
     if (!b) return;
