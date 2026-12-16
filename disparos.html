@@ -220,10 +220,10 @@ function evolucao(){
  const asc=[...dias].sort();
  const pd=asc.map(d=>{const x=D.disparos.filter(r=>r.disparo.slice(0,10)===d);return {d,x,o:diaObs(d),tot:soma(x,'disparados'),ia:soma(x,'interagiu'),cp:soma(x,'compraram'),vd:soma(x,'vidas')};});
  const mx=Math.max(...pd.map(p=>p.tot),1);
- let h='<tr><th>Dia</th><th>Disparados</th><th>% reagiu</th><th>Compraram</th><th>Vidas</th></tr>';
- pd.slice().reverse().forEach(p=>{h+=`<tr class="${p.d===dia?'sel':''}" data-ev="${p.d}" style="cursor:pointer"><td><b>${dtbr(p.d)}</b></td><td><div style="display:flex;align-items:center;gap:8px"><div style="height:8px;border-radius:3px;background:#3D65E7;width:${Math.max(3,Math.round(90*p.tot/mx))}px"></div>${fmt(p.tot)}</div></td><td>${p.o?pct(p.ia,p.tot):'<span class="muted">aguarda GUP</span>'}</td><td>${p.o||p.cp?fmt(p.cp):'–'}</td><td>${p.o||p.vd?fmt(p.vd):'–'}</td></tr>`;});
+ let h='<tr><th>Dia</th><th>Disparados</th><th>% reagiu</th><th>Compraram</th><th>Vidas</th><th>Conv. vidas</th></tr>';
+ pd.slice().reverse().forEach(p=>{h+=`<tr class="${p.d===dia?'sel':''}" data-ev="${p.d}" style="cursor:pointer"><td><b>${dtbr(p.d)}</b></td><td><div style="display:flex;align-items:center;gap:8px"><div style="height:8px;border-radius:3px;background:#3D65E7;width:${Math.max(3,Math.round(90*p.tot/mx))}px"></div>${fmt(p.tot)}</div></td><td>${p.o?pct(p.ia,p.tot):'<span class="muted">aguarda GUP</span>'}</td><td>${p.o||p.cp?fmt(p.cp):'–'}</td><td>${p.o||p.vd?fmt(p.vd):'–'}</td><td>${p.o?pct(p.vd,p.ia):'–'}</td></tr>`;});
  const ap=pd.filter(p=>p.o), T=k=>ap.reduce((a,p)=>a+p[k],0);
- h+=`<tr class="${dia==='todos'?'sel':''}" data-ev="todos" style="cursor:pointer;font-weight:700"><td>Apurados</td><td>${fmt(T('tot'))}</td><td>${pct(T('ia'),T('tot'))}</td><td>${fmt(T('cp'))}</td><td>${fmt(T('vd'))}</td></tr>`;
+ h+=`<tr class="${dia==='todos'?'sel':''}" data-ev="todos" style="cursor:pointer;font-weight:700"><td>Apurados</td><td>${fmt(T('tot'))}</td><td>${pct(T('ia'),T('tot'))}</td><td>${fmt(T('cp'))}</td><td>${fmt(T('vd'))}</td><td>${pct(T('vd'),T('ia'))}</td></tr>`;
  document.getElementById('evo').innerHTML=h;
  document.querySelectorAll('[data-ev]').forEach(e=>e.onclick=()=>{dia=e.dataset.ev;render();});
  const linhasHm=[...ap.slice().reverse().map(p=>[dtbr(p.d),p.x]),['Todos',ap.flatMap(p=>p.x)]];
