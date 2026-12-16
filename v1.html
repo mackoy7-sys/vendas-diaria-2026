@@ -5098,8 +5098,8 @@ function hapRankingDados() {
   const serieMes = new Array(CONFIG.diasNoMes).fill(0);
   m.porDia.forEach(d => { if (d.dia >= 1 && d.dia <= CONFIG.diasNoMes) serieMes[d.dia - 1] += d.total || 0; });
   const proj = hapProjecao(vidasMes, serieMes).proj;       // mesma regra do time interno (projAncora)
-  const iPrev = HAP_MES_ORDEM.indexOf(key) - 1;
-  const ant = iPrev >= 0 && D.meses[HAP_MES_ORDEM[iPrev]] ? D.meses[HAP_MES_ORDEM[iPrev]].kpi.vidas : 0;
+  const mesPrev = vaMesAnterior(key);
+  const ant = mesPrev && D.meses[mesPrev] ? D.meses[mesPrev].kpi.vidas : 0;
   const ref = (diaFim / CONFIG.diasNoMes) * 100;
   return { D, key, m, meta, vidasMes, pf, pme, real, ratio, proj, ant, ref };
 }
@@ -5567,9 +5567,8 @@ function hapComparativo(D, L, sel, selV, selC) {
   hapDestroy("hapCmp");
   const ocultar = () => { sec.style.display = "none"; };
   if (!D || !L || !L.ref) return ocultar();
-  const cur = hapMesDoRef(L.ref), ia = HAP_MES_ORDEM.indexOf(cur);
-  if (ia < 1) return ocultar();
-  const prev = HAP_MES_ORDEM[ia - 1];
+  const cur = hapMesDoRef(L.ref), prev = vaMesAnterior(cur);
+  if (!prev) return ocultar();
   const refL = parseInt(L.ref.slice(0, 2)), refV = hapMesDoRef(D.ref) === cur ? parseInt(D.ref.slice(0, 2)) : 0;
   const N = Math.min(refL - 1, refV || refL - 1);
   if (N < 1 || !hapDiasMes(L, prev).length) return ocultar();
@@ -6445,8 +6444,9 @@ function hapBvPrefixo() {
   const key = String(mesAtivo).toUpperCase(), i = HAP_BV_MESES.indexOf(key);
   if (i < 0) throw new Error("escolha um mês no filtro (hoje está em “" + key + "”)");
   const mm = ("0" + (i + 1)).slice(-2);
-  const fech = BT_OPCOES.filter(function (o) { return o.prefixo.slice(-3) === "-" + mm && o.prefixo !== BT_PREFIXO; })[0];
-  return { key: key, prefixo: fech ? fech.prefixo : BT_PREFIXO, atual: !fech, comp: HAP_BV_ANO + "-" + mm };
+  const ano = vaAno(key) || HAP_BV_ANO;
+  const fech = BT_OPCOES.filter(function (o) { return o.prefixo.slice(-7) === ano + "-" + mm && o.prefixo !== BT_PREFIXO; })[0];
+  return { key: key, prefixo: fech ? fech.prefixo : BT_PREFIXO, atual: !fech, comp: ano + "-" + mm };
 }
 
 function hapBvSufixo(chaves) {
@@ -7552,17 +7552,99 @@ const HAPON_COHORT = {"ref":"14/12/2026","ini":"01/09/2026","m":["SETEMBRO","OUT
 const HAPON_CAMPLADOS = {"ref":"14/12/2026","meses":{"NOVEMBRO":{"desde":"14/11/2026","cor":[["Hapvida - PF - Search - Institucional - Nacional",4103,116,""],["Hapvida - PF - Search - Generica - Hibrida - T1",1740,43,""],["Hapvida - PF - Search - Generica - Hibrida - T2|T3",1688,34,""],["Hapvida - PF - Search - Institucional - SP|RJ",1523,54,""],["Hapvida - PF - Search - Institucional - MG|CE",1264,19,""],["Hapvida - PME - Search - Generica",402,34,""],["Hapvida - PME - Search - Institucional",156,4,""],["Hapvida - PF - PMAX (corretoras)",2,0,""],["Notredame - PME - Search - Generica",2,0,""],["Hapvida - PF - Google (corretoras_2)",1,0,""],["Outras campanhas (Meta, Criteo, organico, PPO...)",16,1,""]],"int":[["Meta · PME · geral (out26)",869,29,"hapvida_pme_fullfunnel_t4_meta_br_led_out26_3033_geral"],["Criteo",209,8,"E_Criteo_Notredame_Retargeting_CONV_Conversao"],["Meta · PME · poc (ago26)",187,13,"pme_fullfunnel_t4_meta_br_led_ago26_poc"],["Instagram orgânico · PME · linktree (ago26)",151,2,"pme_awareness_t4_ig_br_led_ago26_organico_linktree"],["Orgânico · Hapvida · lp hibrida organico (set26)",58,3,"hapvida_all_fullfunnel_t4_-_br_led_set26_3005_lp-hibrida-organico"],["Meta · NotreDame PPO · lp produto (ago26)",25,0,"notredame_ppo_fullfunnel_t4_meta_br_led_ago26_lp_produto"],["Orgânico · NotreDame PPO · lp produto organico (ago26)",19,0,"notredame_ppo_-_t4_-_br_led_ago26_lp_produto_organico"],["PME · mais 100 vidas lp pme (nov26)",15,0,"hapvida_pme_fullfunnel_t4_-_br_led_nov26_3086_mais_100_vidas_lp_pme"],["Outras campanhas",53,5,""]]},"DEZEMBRO":{"desde":null,"cor":[["Hapvida - PF - PMAX (corretoras)",3107,9,""],["Hapvida - PF - Search - Institucional - Nacional",2731,52,""],["Hapvida - PF - Search - Generica - Hibrida - T2|T3",1742,11,""],["Hapvida - PF - Search - Institucional - SP|RJ",1014,15,""],["Hapvida - PF - Search - Generica - Hibrida - T1",518,5,""],["Hapvida - PF - Search - Institucional - MG|CE",461,4,""],["Hapvida - PME - Search - Institucional",79,3,""],["Hapvida - PME - Search - Generica",7,0,""],["Notredame - PME - Search - Generica",7,0,""],["Notredame - PME - Search - Institucional",1,0,""],["Outras campanhas (Meta, Criteo, organico, PPO...)",27,0,""]],"int":[["Meta · PME · geral (out26)",1271,21,"hapvida_pme_fullfunnel_t4_meta_br_led_out26_3033_geral"],["Meta · PME · poc (ago26)",458,7,"pme_fullfunnel_t4_meta_br_led_ago26_poc"],["Instagram orgânico · PME · linktree (ago26)",150,6,"pme_awareness_t4_ig_br_led_ago26_organico_linktree"],["Criteo",106,2,"E_Criteo_Notredame_Retargeting_CONV_Conversao"],["Orgânico · Hapvida · lp hibrida organico (set26)",54,4,"hapvida_all_fullfunnel_t4_-_br_led_set26_3005_lp-hibrida-organico"],["Meta · NotreDame PPO · lp produto (ago26)",35,0,"notredame_ppo_fullfunnel_t4_meta_br_led_ago26_lp_produto"],["PME · mais 100 vidas lp pme (nov26)",27,0,"hapvida_pme_fullfunnel_t4_-_br_led_nov26_3086_mais_100_vidas_lp_pme"],["Orgânico · NotreDame PPO · lp produto organico (ago26)",14,0,"notredame_ppo_-_t4_-_br_led_ago26_lp_produto_organico"],["Outras campanhas",24,2,""]]}}};
 // === FIM HAPON_CAMPLADOS_DADOS ===
 
+// === VIRADA_ANO_VD (aplicar_virada_ano_vd.py) ===
+// DADOS_MESES guarda o mes so' pelo NOME; o ano vem do mesLabel ("Janeiro 2027"). Tudo que ordena meses, busca o mes
+// anterior ou monta chave AAAA-MM passa por aqui.
+const VA_MESES = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
+function vaNome(m) { return String(m == null ? "" : m).toUpperCase().replace("MARÇO", "MARCO"); }
+function vaBloco(m) { const c = DADOS_MESES[vaNome(m)]; return c && !c.isTrimestre ? c : null; }
+function vaSeqReal(m) {
+  const i = VA_MESES.indexOf(vaNome(m)), c = vaBloco(m), y = c && /(\d{4})/.exec(c.mesLabel || "");
+  return i >= 0 && y ? +y[1] * 12 + i : null;
+}
+function vaMesesReais() {
+  return Object.keys(DADOS_MESES).filter(m => vaSeqReal(m) != null).sort((a, b) => vaSeqReal(a) - vaSeqReal(b));
+}
+// sequencia (ano*12 + mes): o mes que esta' na tela usa o proprio ano; o que nao esta', a ocorrencia mais recente
+function vaSeq(m) {
+  const s = vaSeqReal(m); if (s != null) return s;
+  const i = VA_MESES.indexOf(vaNome(m)), r = vaMesesReais(); if (i < 0 || !r.length) return null;
+  const u = vaSeqReal(r[r.length - 1]), y = Math.floor(u / 12);
+  return y * 12 + i <= u ? y * 12 + i : (y - 1) * 12 + i;
+}
+function vaAno(m) { const s = vaSeq(m); return s == null ? null : Math.floor(s / 12); }
+function vaAnoMes(m) { const s = vaSeq(m); return s == null ? "" : Math.floor(s / 12) + "-" + String(s % 12 + 1).padStart(2, "0"); }
+// nome do mes imediatamente anterior, ou null se o bloco com esse nome for de outro ano
+function vaMesAnterior(m) {
+  const s = vaSeq(m); if (s == null) return null;
+  const ant = VA_MESES[(s + 11) % 12], r = vaSeqReal(ant);
+  return r == null || r === s - 1 ? ant : null;
+}
+function vaDoisAnos() { const r = vaMesesReais(); return r.length > 1 && vaAno(r[0]) !== vaAno(r[r.length - 1]); }
+function vaSufixo(m) { return vaDoisAnos() && vaAno(m) ? "/" + String(vaAno(m)).slice(2) : ""; }
+// SINTRO soma no Ranking Consolidado de outubro/2026 em diante
+if (typeof SINTRO_RK_MESES !== "undefined") vaMesesReais().forEach(m => {
+  if (vaSeqReal(m) >= 2026 * 12 + 9 && !SINTRO_RK_MESES.includes(m)) SINTRO_RK_MESES.push(m); });
+// PPO_DATA, PPO_VALOR, PPO_VINCULO e COORTE_DATA trazem UM ano. Ao escolher um mes do ano anterior, o conteudo passa a
+// ser o de ANO_ANT_DATA (e volta depois). Em janeiro, o dezembro anterior fica acessivel mas fora da lista de meses.
+const VA_BASES = () => ({
+  PPO_DATA: typeof PPO_DATA !== "undefined" ? PPO_DATA : null, PPO_VALOR: typeof PPO_VALOR !== "undefined" ? PPO_VALOR : null,
+  PPO_VINCULO: typeof PPO_VINCULO !== "undefined" ? PPO_VINCULO : null, COORTE_DATA: typeof COORTE_DATA !== "undefined" ? COORTE_DATA : null });
+const VA_VAZIO = { PPO_DATA: { meses: {}, anual: { labels: [], porGestor: {}, leads: [], porFila: {} } }, PPO_VALOR: { meses: {} }, PPO_VINCULO: {}, COORTE_DATA: {} };
+let vaAtual = null, vaAnoAtual = null, vaAnoNaTela = null;
+function vaAnt() { return typeof ANO_ANT_DATA !== "undefined" && ANO_ANT_DATA ? ANO_ANT_DATA : null; }
+function vaSincroniza(m) {
+  const A = vaAnt(), y = vaSeqReal(m) == null ? null : vaAno(m);
+  if (!A || y == null) return;
+  const B = VA_BASES();
+  if (!vaAtual) {
+    vaAtual = {}; vaAnoAtual = vaAnoNaTela = A.ano + 1;
+    Object.keys(B).forEach(k => { vaAtual[k] = B[k] ? Object.assign({}, B[k]) : null; });
+    ["PPO_DATA", "PPO_VALOR"].forEach(k => {
+      const at = vaAtual[k] && vaAtual[k].meses, dz = A[k] && A[k].meses && A[k].meses.DEZEMBRO;
+      if (at && dz && !at.DEZEMBRO) Object.defineProperty(at, "DEZEMBRO", { value: dz, enumerable: false });
+    });
+  }
+  const alvo = y === A.ano ? A.ano : vaAnoAtual;
+  if (alvo === vaAnoNaTela) return;
+  Object.keys(B).forEach(k => {
+    if (!B[k]) return;
+    const src = (alvo === A.ano ? A[k] : vaAtual[k]) || VA_VAZIO[k];
+    Object.keys(B[k]).forEach(p => { delete B[k][p]; });
+    Object.assign(B[k], src);
+  });
+  vaAnoNaTela = alvo;
+}
+// mes anterior nas contas do PPO: o da lista do ano; em janeiro, o dezembro do ano anterior
+function vaPpoAnterior(ordem, idx) {
+  if (idx > 0) return ordem[idx - 1];
+  return idx === 0 && vaNome(ordem[0]) === "JANEIRO" && PPO_DATA.meses.DEZEMBRO && ordem.indexOf("DEZEMBRO") < 0 ? "DEZEMBRO" : null;
+}
+(function vaSeletorMes() {
+  const s = document.getElementById("selMes"); if (!s || !vaDoisAnos()) return;
+  Array.from(s.options).forEach(o => { if (vaSeqReal(o.value) != null && !/\//.test(o.textContent)) o.textContent += vaSufixo(o.value); });
+})();
+// === FIM VIRADA_ANO_VD ===
+
 (function montaTrimestre(){
   const gestores = ["TOTAL","FABIO","JOSY","ADMINISTRATIVO","ACTIONLINE"];
   const labels = { TOTAL:"Total geral", FABIO:"Fabio", JOSY:"Josy", ADMINISTRATIVO:"Administrativo", ACTIONLINE:"Actionline" };
   // Trimestres disponíveis — o seletor "Trimestre:" do cabeçalho lê estas chaves.
-  const TRI_DEFS = [
-    { key:"TRIMESTRE",  nome:"2º Trimestre", meses:["ABRIL","MAIO","JUNHO"],      antLabel:"1º Trim." },
-    { key:"TRIMESTRE3", nome:"3º Trimestre", meses:["JULHO","AGOSTO","SETEMBRO"], antLabel:"2º Trim." },
-    { key:"TRIMESTRE4", nome:"4º Trimestre", meses:["OUTUBRO","NOVEMBRO","DEZEMBRO"], antLabel:"3º Trim." }
-  ];
+  // Trimestre = 3 meses do MESMO ano. Entra se estiver completo na tela ou se for o que contem o mes mais recente
+  // (na janela de 12 meses, o trimestre antigo que perdeu um mes sai da lista).
+  const _reais = vaMesesReais(), _ult = _reais.length ? vaSeqReal(_reais[_reais.length - 1]) : -1;
+  const TRI_DEFS = [];
+  for (let q = _reais.length ? Math.floor(vaSeqReal(_reais[0]) / 3) : 0; _reais.length && q <= Math.floor(_ult / 3); q++) {
+    const ms = [0, 1, 2].map(i => q * 3 + i), n = q % 4 + 1;
+    const tem = ms.filter(s => vaSeqReal(VA_MESES[s % 12]) === s);
+    if (tem.length < 3 && q !== Math.floor(_ult / 3)) continue;
+    TRI_DEFS.push({ key: n === 2 ? "TRIMESTRE" : "TRIMESTRE" + n, nome: n + "º Trimestre", ano: Math.floor(q / 4),
+      meses: ms.map(s => VA_MESES[s % 12]), seq: ms, antLabel: (n === 1 ? 4 : n - 1) + "º Trim." });
+  }
+  const _st = document.getElementById("selTri");
+  if (_st) _st.innerHTML = _st.options[0].outerHTML + TRI_DEFS.map(d => `<option value="${d.key}">${d.nome}${vaDoisAnos() ? "/" + String(d.ano).slice(2) : ""}</option>`).join("");
   for (const def of TRI_DEFS) {
-  const meses = def.meses.filter(m => DADOS_MESES[m]);
+  const meses = def.meses.filter((m, i) => vaSeqReal(m) === def.seq[i]);
   if (!meses.length) continue;
   const nomes = meses.map(m => (DADOS_MESES[m].mesLabel||m).split(" ")[0]);
   // fechado = o calendário já passou do último mês do tri (diaAtual dos dados marca cheio mesmo em mês parcial)
@@ -7570,9 +7652,9 @@ const HAPON_CAMPLADOS = {"ref":"14/12/2026","meses":{"NOVEMBRO":{"desde":"14/11/
   const _hj = new Date();
   const _lastIdx = MESN[(nomes[nomes.length-1]||"").toLowerCase()];
   const fechado = meses.length === def.meses.length && _lastIdx !== undefined &&
-    (_hj.getFullYear() > 2026 || (_hj.getFullYear() === 2026 && _hj.getMonth() > _lastIdx));
+    (_hj.getFullYear() > def.ano || (_hj.getFullYear() === def.ano && _hj.getMonth() > _lastIdx));
   const tri = {
-    mesLabel: def.nome + " 2026 (" + nomes.map(n => n.slice(0,3)).join("+") + ")",
+    mesLabel: def.nome + " " + def.ano + " (" + nomes.map(n => n.slice(0,3)).join("+") + ")",
     mesAnteriorLabel: def.antLabel,
     diasNoMes: meses.reduce((s,m) => s + DADOS_MESES[m].diaAtual, 0),
     diaAtual: meses.length, // 1 ponto por mês no eixo
@@ -7677,8 +7759,7 @@ function buildSelects() { /* Período removido do header */ }
 
 // ── MESES REAIS DISPONÍVEIS ──
 function ppoMesesReais() {
-  return ["ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]
-    .filter(m => DADOS_MESES[m]);
+  return vaMesesReais();
 }
 function ultimoMesReal() {
   const r = ppoMesesReais();
@@ -7823,7 +7904,7 @@ function setView(v) {
   if (v === "TRI") {
     ppoView = false; fpfView = false; fpmeView = false;
     if (arguments.length > 1 && arguments[1]) triAtivo = arguments[1];
-    if (!DADOS_MESES[triAtivo]) triAtivo = "TRIMESTRE";
+    if (!DADOS_MESES[triAtivo]) triAtivo = DADOS_MESES.TRIMESTRE ? "TRIMESTRE" : Object.keys(DADOS_MESES).filter(k => DADOS_MESES[k].isTrimestre).pop();
     mesAtivo = "TRIMESTRE"; // sentinela p/ os checks de "estou na visão trimestre"
     CONFIG = DADOS_MESES[triAtivo];
     diaIni = 1;
@@ -7939,7 +8020,9 @@ function badgeClass(pct, ref) {
 // aplicado aos dias úteis restantes. Fins de semana não recebem projeção.
 const FERIADOS_NACIONAIS_2026 = new Set([
   "2026-01-01", "2026-04-03", "2026-04-21", "2026-05-01", "2026-09-07",
-  "2026-10-12", "2026-11-02", "2026-11-15", "2026-11-20", "2026-12-25"
+  "2026-10-12", "2026-11-02", "2026-11-15", "2026-11-20", "2026-12-25",
+  "2027-01-01", "2027-03-26", "2027-04-21", "2027-05-01", "2027-09-07",
+  "2027-10-12", "2027-11-02", "2027-11-15", "2027-11-20", "2027-12-25"
 ]);
 
 function projecaoDiasUteisD1(){
@@ -9715,7 +9798,7 @@ function renderPpoValorKpis(md){
   const fat = ppoFatMes(mesAtivo, g), vidas = md ? (md.porGestor[g] || 0) : 0;
   const tk = vidas > 0 ? fat / vidas : 0;
   const ordem = Object.keys(PPO_DATA.meses), idx = ordem.indexOf(mesAtivo);
-  const prevKey = idx > 0 ? ordem[idx - 1] : null, prevCurto = prevKey ? (PPO_MES_CURTO[prevKey] || prevKey) : "";
+  const prevKey = vaPpoAnterior(ordem, idx), prevCurto = prevKey ? (PPO_MES_CURTO[prevKey] || prevKey) : "";
   const pFat = prevKey ? ppoFatMes(prevKey, g) : 0, pVid = prevKey ? ppoVidasMes(prevKey, g) : 0;
   const pTk = pVid > 0 ? pFat / pVid : 0;
   fatEl.textContent = fat > 0 ? "R$ " + _ppoMil(fat) + " mil" : "—";
@@ -9855,7 +9938,7 @@ function renderPpoKpis(md) {
   // Mês anterior no PPO_DATA (para média/dia e variação de total).
   const ordem = (typeof PPO_DATA !== "undefined" && PPO_DATA.meses) ? Object.keys(PPO_DATA.meses) : [];
   const idx = ordem.indexOf(mesAtivo);
-  const prevKey = idx > 0 ? ordem[idx - 1] : null;
+  const prevKey = vaPpoAnterior(ordem, idx);
   const prevCurto = prevKey ? (PPO_MES_CURTO[prevKey] || prevKey) : "";
 
   // 1) TOTAL PPO no ano — acumulado Jan→último mês com dado (anual ignora o mês selecionado).
@@ -9866,7 +9949,7 @@ function renderPpoKpis(md) {
   for (let i = anualArr.length - 1; i >= 0; i--) { if (anualArr[i] > 0) { ultLabel = labels[i] || ""; break; } }
   document.getElementById("ppoKAno").textContent = fmt(totalAno);
   document.getElementById("ppoKAnoSub").textContent =
-    (labels[0] ? `${labels[0]}–${ultLabel || labels[labels.length-1]} 2026` : "acumulado do ano")
+    (labels[0] ? `${labels[0]}–${ultLabel || labels[labels.length-1]} ${vaAno(mesAtivo) || 2026}` : "acumulado do ano")
     + (g!=="TOTAL" && CONFIG.gestores[g] ? " · "+CONFIG.gestores[g].label : "");
 
   // 2) MENSAL PPO — total do mês selecionado (mês corrente é parcial, até o dia de corte).
@@ -10603,7 +10686,7 @@ function fpfCartRows() {
     const dic = c.dicts || {};
     c.rows.forEach(function (r) {
       // `mes`/`mesNum` são do CLIENTE (não vêm no payload): são a chave do filtro de tempo
-      const o = { mes: mk, mesNum: bl.mesNum || 0 };
+      const o = { mes: mk, mesNum: (bl.ano || 2026) * 12 + (bl.mesNum || 0) };
       c.cols.forEach(function (n) {
         const v = r[ix[n]];
         o[n] = (dic[n] && dic[n].length) ? dic[n][v] : v;
@@ -11639,7 +11722,7 @@ function fpfAdmMesesOrdenados() {
   return Object.keys(D.meses)
     .map(function (k) { return { chave: k, mes: D.meses[k], adm: fpfAdmDados(k) }; })
     .filter(function (x) { return x.adm && x.adm.total && x.adm.total.vidas > 0; })
-    .sort(function (a, b) { return (a.mes.mesNum || 0) - (b.mes.mesNum || 0); });
+    .sort(function (a, b) { return ((a.mes.ano || 2026) - (b.mes.ano || 2026)) * 12 + (a.mes.mesNum || 0) - (b.mes.mesNum || 0); });
 }
 
 // Comparativo mensal do estoque ADMINISTRATIVO. Vive na sub-aba "Orçamentos e resultado"
@@ -12012,7 +12095,7 @@ function renderFpfMesesOrc() {
   const linhas = (!D || !D.meses) ? [] : Object.keys(D.meses)
     .map(function (k) { const m = D.meses[k]; return { chave: k, m: m, e: m.escopos && m.escopos[g] }; })
     .filter(function (x) { return !!x.e; })
-    .sort(function (a, b) { return (a.m.mesNum || 0) - (b.m.mesNum || 0); })
+    .sort(function (a, b) { return ((a.m.ano || 2026) - (b.m.ano || 2026)) * 12 + (a.m.mesNum || 0) - (b.m.mesNum || 0); })
     .map(function (x) {
       const corte = periodoAtual ? Math.min(corteAtivo, Number(x.m.diaFim || corteAtivo)) : null;
       const porDia = (x.m.comparativoPeriodo || []).find(function (r) { return r.dia === corte; });
@@ -12111,7 +12194,7 @@ function fpfPrContexto() {
                      .map(r => ({ g: (g === "TOTAL" && r[0] === "ACTIONLINE") ? "FABIO" : r[0], s: r[1], v: r[2], a: r[bruto ? 4 : 3], c: r[bruto ? 6 : 5],
                                   neg: r[5], orc: r[6] }));
   // fim de semana e dia parcial (o dia da fotografia ainda está sendo digitado)
-  const ano = D.ano, mes = m.mesNum;
+  const ano = m.ano || D.ano, mes = m.mesNum;
   const snap = (D.dataSnapshot || "").split("/");
   const diaParcial = (+snap[1] === mes && +snap[2] === ano) ? +snap[0] : 0;
   const dias = [];
@@ -13131,6 +13214,7 @@ function renderFunilPme() {
 }
 
 function renderAll() {
+  vaSincroniza(mesAtivo);   // PPO e Cohort do ano do mes selecionado
   const isComp = mesAtivo === "COMPARATIVO";
   // isTri cede ao comparativo: ao trocar p/ "Comparar meses" o CONFIG segue apontando
   // p/ o trimestre (setView('COMP') não o reatribui), então sem o !isComp o #triPanel
@@ -13294,6 +13378,8 @@ const SEM_MES_NUM = { JANEIRO:1, FEVEREIRO:2, "MARÇO":3, MARCO:3, ABRIL:4, MAIO
 // Feriados nacionais. Entram como MARCAÇÃO e ficam fora do numerador e do
 // denominador do ritmo: sem isso a semana do 7/9 parece ter uma segunda ruim.
 const SEM_FERIADOS = { 2026: ["01-01","02-16","02-17","04-03","04-21","05-01","06-04",
+                              "09-07","10-12","11-02","11-15","11-20","12-25"],
+                       2027: ["01-01","02-08","02-09","03-26","04-21","05-01","05-27",
                               "09-07","10-12","11-02","11-15","11-20","12-25"] };
 const SEM_DOW = ["seg","ter","qua","qui","sex","sáb","dom"];
 let semMetrica = "vidas";
@@ -13622,12 +13708,11 @@ function renderSemMatriz() {
 // ── COMPARATIVO ENTRE MESES (seleção dinâmica, até 3 meses) ──
 let compMeses = null; // array de 2-3 chaves de mês
 function mesesComparaveis() {
-  return ["ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]
-    .filter(m => DADOS_MESES[m]);
+  return vaMesesReais();
 }
 function buildCompSelects() {
   const ms = mesesComparaveis();
-  const nomeCurto = m => DADOS_MESES[m].mesLabel.split(" ")[0];
+  const nomeCurto = m => DADOS_MESES[m].mesLabel.split(" ")[0] + vaSufixo(m);
   if (!compMeses) {
     compMeses = ms.length >= 3 ? ms.slice(-3) : ms.slice();
   }
@@ -13694,7 +13779,7 @@ function renderComparativo() {
     return hapTemDia(m) ? soma(hapDia(m), n) : ((hm.kpi && hm.kpi.vidas) || 0); };
   const hapLeadsArr = m => { try { return hapLeadsDia(m, DADOS_MESES[m].diasNoMes || 31) || null; } catch (e) { return null; } };
   // COMP_UF (card "por UF"): SINTRO por dia e leads por gestão por dia (s/ VPC). Sem ele: SINTRO do mês e sem conversão por gestão.
-  const cufMes = m => (typeof COMP_UF !== "undefined" && COMP_UF && COMP_UF.meses) ? (COMP_UF.meses[String(SEM_MES_NUM[m] || 0)] || null) : null;
+  const cufMes = m => (typeof COMP_UF !== "undefined" && COMP_UF && COMP_UF.meses && vaAno(m) === (COMP_UF.ano || 2026)) ? (COMP_UF.meses[String(SEM_MES_NUM[m] || 0)] || null) : null;
   const cufDia = (m, grp, idx) => { const bl = cufMes(m); if (!bl) return null; const out = [];
     Object.values(bl).forEach(c => { const a = c && c[grp] && c[grp][idx]; if (Array.isArray(a)) a.forEach((v, i) => { out[i] = (out[i] || 0) + (v || 0); }); });
     return out; };
@@ -13973,7 +14058,7 @@ function renderComparativo() {
         btn.setAttribute("aria-pressed", String(btn.dataset.compCv === compCVMetric)));
       const soUteis = compCVMetric === "util";
       const LP = (typeof LEADS_PAINEL !== "undefined" && LEADS_PAINEL && LEADS_PAINEL.meses) ? LEADS_PAINEL : null;
-      const blocos = ms.map(m => LP ? (LP.meses["2026-" + String(SEM_MES_NUM[m] || 0).padStart(2, "0")] || null) : null);
+      const blocos = ms.map(m => LP ? (LP.meses[vaAnoMes(m)] || null) : null);
       const semDado = ms.filter((m, i) => !blocos[i]).map(full);
       setTxt("ctCompConvVidas", `${soUteis ? "📅 Média de leads por dia útil, por origem" : "🧭 Volume de leads por origem"} — ${ms.map(full).join(" × ")} (dias 1–${N})`);
       setTxt("compCVNote", (semDado.length ? `Sem dado de leads em: ${semDado.join(", ")}. ` : "") +
@@ -13985,15 +14070,15 @@ function renderComparativo() {
         `<th>Origem</th>` + ms.map(m => `<th class="td-right">${full(m)}</th>`).join("");
       const traco = `<td class="td-right">—</td>`;
       const mut = t => `<span style="color:#8a8a99;font-size:11px">${t}</span>`;
-      const ehUtil = (mesNum, d) => { const dow = new Date(2026, mesNum - 1, d).getDay();
-        return dow >= 1 && dow <= 5 && !semEhFeriado(2026, mesNum, d); };
+      const ehUtil = (mesNum, d, ano) => { const dow = new Date(ano, mesNum - 1, d).getDay();
+        return dow >= 1 && dow <= 5 && !semEhFeriado(ano, mesNum, d); };
       const por = blocos.map((b, i) => { if (!b) return null;
         const mesNum = SEM_MES_NUM[ms[i]], o = new Map(); let nUteis = 0;
         const corte = Math.min(N, b.dias);
-        for (let d = 1; d <= corte; d++) if (ehUtil(mesNum, d)) nUteis++;
+        for (let d = 1; d <= corte; d++) if (ehUtil(mesNum, d, vaAno(ms[i]))) nUteis++;
         b.cubo.forEach(r => { let s = 0;
           for (let d = 1; d <= corte; d++)
-            if (!soUteis || ehUtil(mesNum, d)) s += (r.sql[d - 1] || 0) + (r.mql[d - 1] || 0) + (r.imp[d - 1] || 0);
+            if (!soUteis || ehUtil(mesNum, d, vaAno(ms[i]))) s += (r.sql[d - 1] || 0) + (r.mql[d - 1] || 0) + (r.imp[d - 1] || 0);
           const nome = b.origens[r.o]; o.set(nome, (o.get(nome) || 0) + s); });
         return { o, nUteis, tot: Array.from(o.values()).reduce((a, v) => a + v, 0) }; });
       const nomes = Array.from(new Set(por.flatMap(x => x ? Array.from(x.o.keys()) : [])));
@@ -14823,6 +14908,8 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     var nomes = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
     var r = nomes.indexOf(String(mesAtivo).toUpperCase().replace("MARCO","MARÇO"));
     if (r < 0 || r >= n) r = n - 1;
+    var vaA = vaAnt(), vaC = r === 0 && vaA && vaA.ano === D.ano - 1 ? vaA.COORTE_DATA : null;   // janeiro compara com dezembro
+    if (vaC && vaC.crm && vaC.crm.m){ M = vaC.meses.concat(M); C = vaC.crm.m.concat(C); r = vaC.meses.length; n = M.length; }
     if (r < 1){ card.style.display = "none"; return; }
     var z5 = [0,0,0,0,0];
     function sid(q){ return q.semIdades || q.idades.map(function(){ return z5; }); }
@@ -14835,7 +14922,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     var diaAte = (r === n-1 && D.ate) ? parseInt(String(D.ate).split("/")[0], 10) : 0;
     var fRat = 0;
     try{
-      var nomeAnt = nomes[nomes.indexOf(String(mesAtivo).toUpperCase().replace("MARCO","MARÇO")) - 1];
+      var nomeAnt = vaMesAnterior(mesAtivo);
       var gAnt = DADOS_MESES[nomeAnt] && DADOS_MESES[nomeAnt].gestores && DADOS_MESES[nomeAnt].gestores.TOTAL;
       var acAnt = gAnt && gAnt.acumulado;
       if (diaAte > 0 && Array.isArray(acAnt) && acAnt.length){
@@ -14928,21 +15015,27 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   var ORD=["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
   function dados(){
     var labels=[], interno=[], sintro=[], corr=[], keys=[];
-    var chv=function(k){ return "2026-"+String(ORD.indexOf(k)+1).padStart(2,"0"); };   // chave AAAA-MM do PLANO_VIDAS
-    // jan–mar/26 não estão no payload (dash começa em Abr) — totais informados pelo usuário em 12/10/2026
-    var PRE_MESES={JANEIRO:8310,FEVEREIRO:7621,"MARÇO":10822};
-    ORD.forEach(function(k){
-      var c=DADOS_MESES[k];
-      if((!c||c.isTrimestre) && PRE_MESES[k]){
-        labels.push(k.charAt(0)+k.slice(1,3).toLowerCase()); keys.push(chv(k));
-        interno.push(PRE_MESES[k]); sintro.push(0); corr.push(0); return;
+        // jan–mar/26 não estão no payload (dash começa em Abr) — totais informados pelo usuário em 12/10/2026
+    var PRE_MESES={"2026-01":8310,"2026-02":7621,"2026-03":10822};
+    // janela = os 12 meses que terminam no mais recente da tela; o rotulo so' ganha o ano quando ha' dois anos
+    var reais=vaMesesReais(), ult=reais.length?vaSeqReal(reais[reais.length-1]):0, jan=[], s;
+    for(s=ult-11;s<=ult;s++) jan.push(s);
+    var chv=function(q){ return Math.floor(q/12)+'-'+String(q%12+1).padStart(2,'0'); };
+    var temNaTela=function(q){ return vaSeqReal(VA_MESES[q%12])===q; };
+    jan=jan.filter(function(q){ return temNaTela(q)||PRE_MESES[chv(q)]; });
+    var dois=jan.length>1&&Math.floor(jan[0]/12)!==Math.floor(jan[jan.length-1]/12);
+    var rot=function(k,q){ return k.charAt(0)+k.slice(1,3).toLowerCase()+(dois?'/'+String(Math.floor(q/12)).slice(2):''); };
+    jan.forEach(function(q){
+      var k=VA_MESES[q%12], c=temNaTela(q)?DADOS_MESES[k]:null;
+      if(!c){
+        labels.push(rot(k,q)); keys.push(chv(q));
+        interno.push(PRE_MESES[chv(q)]); sintro.push(0); corr.push(0); return;
       }
-      if(!c||c.isTrimestre) return;
       var g=(c.gestores||{}).TOTAL; if(!g) return;
       var ac=g.acumulado, vInt=Array.isArray(ac)&&ac.length?ac[ac.length-1]:0;
       if(!vInt) return;
       var hm=(typeof HAPON_DATA!=='undefined'&&HAPON_DATA.meses&&HAPON_DATA.meses[k])?HAPON_DATA.meses[k]:null;
-      labels.push((c.mesLabel||k).split(' ')[0].slice(0,3)); keys.push(chv(k));
+      labels.push(rot(k,q)); keys.push(chv(q));
       interno.push(vInt); sintro.push(g.sintro||0); corr.push(hm&&hm.kpi?(hm.kpi.vidas||0):(g.hapon||0));
     });
     return {labels:labels, interno:interno, sintro:sintro, corr:corr, keys:keys};
@@ -15024,7 +15117,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     // LINHA PROJ MESES: Interno+Corretoras realizado; mês corrente = projeção DIAS ÚTEIS + AGENDADAS
     var projLinha=null, idxProj=-1;
     try{
-      var agora=new Date(), nomeCor=ORD[agora.getMonth()], cCor=DADOS_MESES[nomeCor];
+      var agora=new Date(), nomeCor=VA_MESES[agora.getMonth()], cCor=vaSeqReal(nomeCor)===agora.getFullYear()*12+agora.getMonth()?DADOS_MESES[nomeCor]:null;
       var gCor=cCor&&!cCor.isTrimestre&&cCor.gestores&&cCor.gestores.TOTAL;
       var acS=gCor&&gCor.acumulado;
       if(Array.isArray(acS)&&acS.length){
@@ -15043,7 +15136,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
           (hm.porDia||[]).forEach(function(q){ if(q.dia<=anc) acC+=q.total||0; });
           projCor=uP?Math.round(acC/uP*uT+Math.max(0,totC-acC)):totC;
         }
-        idxProj=D.labels.indexOf((cCor.mesLabel||nomeCor).split(' ')[0].slice(0,3));
+        idxProj=D.keys.indexOf(vaAnoMes(nomeCor));
         // ponto do mês corrente IGUAL ao card Projeção Mensal: projTendencia(TOTAL) + proj de corretoras do Ranking
         var cardProj=null;
         try{
@@ -15107,7 +15200,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       var card=document.getElementById('cardMeses2026');
       if(!card){
         card=document.createElement('div'); card.className='chart-card'; card.id='cardMeses2026';
-        card.innerHTML='<div class="ppo-card-head"><div class="chart-title" style="margin-bottom:0">\uD83D\uDCCA Resultado m\u00EAs a m\u00EAs \u2014 2026 <span id="cgm2Sub" style="font-weight:400;font-size:11px;color:#64748b">HapON Interno + Sintro + Corretoras \u00B7 total no topo</span></div>'
+        card.innerHTML='<div class="ppo-card-head"><div class="chart-title" style="margin-bottom:0">\uD83D\uDCCA Resultado m\u00EAs a m\u00EAs \u2014 '+(vaDoisAnos()?'\u00FAltimos 12 meses':vaAno(vaMesesReais().pop()))+' <span id="cgm2Sub" style="font-weight:400;font-size:11px;color:#64748b">HapON Interno + Sintro + Corretoras \u00B7 total no topo</span></div>'
           +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="ppo-toggle" id="cgm2Rot" title="Rótulo dentro dos blocos"><button class="ppo-tg-btn active" data-r="n" onclick="cgm2Rot(\'n\')">Vidas totais</button><button class="ppo-tg-btn" data-r="p" onclick="cgm2Rot(\'p\')">% do total</button></div>'
           +'<div class="ppo-toggle" id="cgm2Tg"><button class="ppo-tg-btn active" data-m="v" onclick="cgm2Set(\'v\')">Vidas</button><button class="ppo-tg-btn" data-m="f" onclick="cgm2Set(\'f\')">Faturamento</button><button class="ppo-tg-btn" data-m="t" onclick="cgm2Set(\'t\')">Ticket m\u00E9dio</button></div></div></div>'
           +'<div style="position:relative;height:340px"><canvas id="chartMeses2026"></canvas></div>';
@@ -15145,11 +15238,10 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         var cv4=document.getElementById('chartMeses2026'); var ch4=cv4&&Chart.getChart(cv4);
         var ln4=(modo==='v')&&ch4&&ch4.data.datasets.filter(function(d){return d.type==='line';})[0];
         if(ln4){
-          var ag=new Date(), nomeC=ORD[ag.getMonth()], cC=DADOS_MESES[nomeC];
+          var ag=new Date(), nomeC=VA_MESES[ag.getMonth()], cC=vaSeqReal(nomeC)===ag.getFullYear()*12+ag.getMonth()?DADOS_MESES[nomeC]:null;
           var ativoEhCorrente=(typeof CONFIG!=="undefined")&&cC&&CONFIG.mesLabel===cC.mesLabel;
           if(ativoEhCorrente){
-            var lbl4=(cC.mesLabel||nomeC).split(' ')[0].slice(0,3);
-            var idx4=ch4.data.labels.indexOf(lbl4);
+            var idx4=dados().keys.indexOf(vaAnoMes(nomeC));
             if(idx4>=0){
               var pT4=(typeof projTendencia==='function')?projTendencia('TOTAL'):0;
               var dd4=null; try{ dd4=hapRankingDados(); }catch(e7){}
@@ -15567,7 +15659,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       try{
         var parts=(CONFIG.mesLabel||'').toLowerCase().split(' ');
         var mi=MESNUM[parts[0]];
-        if(mi>0){var cAnt=DADOS_MESES[ORDM[mi-1]];
+        if(mi>=0){var cAnt=DADOS_MESES[vaMesAnterior(mesAtivo)];
           sintroAnt=(cAnt&&cAnt.gestores&&cAnt.gestores.TOTAL&&cAnt.gestores.TOTAL.sintro)||0;}
       }catch(e2){}
       var antT=(g.vendas_ant||0)+((dd&&dd.ant)||0)+sintroAnt;
@@ -17179,7 +17271,8 @@ const COMP_UF = {"ufs":["SP","RN","MG","BA","PE","CE","GO","RJ","PR","DF","PA","
   function chave(m) {   // compMeses traz o nome ("NOVEMBRO"); o COMP_UF e' por numero ("11")
     if (/^\d+$/.test(String(m))) return String(Number(m));
     var k = String(m).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    var i = MESES.indexOf(k); return i < 0 ? String(m) : String(i + 1);
+    var i = MESES.indexOf(k); if (i >= 0 && vaAno(k) !== (COMP_UF.ano || 2026)) return vaAnoMes(k);   // mes de outro ano: sem dado aqui
+    return i < 0 ? String(m) : String(i + 1);
   }
   function nomeMes(m) { return DADOS_MESES[m].mesLabel.split(" ")[0]; }
 
