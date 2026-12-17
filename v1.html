@@ -14785,7 +14785,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   window.setView=function(v){
     if(v==='QUARTIS'){
       var f=document.getElementById('quartisFrame');
-      if(!f.src)f.src='https://produtividade-vendas.vercel.app/quartis.html';
+      if(!f.src)f.src='quartis.html';
       ['funilPfPanel','funilPmePanel','prodPanel','leadsPanel','vd2026Panel','cancPanel','mvmPanel','asetPanel','aoutPanel'].forEach(function(id){var p=document.getElementById(id);if(p)p.style.display='none';});
       painel.style.display='block';pos();
       document.querySelectorAll('.view-tab').forEach(function(x){x.classList.toggle('active',x.dataset.view==='QUARTIS');});
