@@ -9046,7 +9046,7 @@ function renderCoorteMatriz() {
   document.getElementById("coorteBadge").textContent = (M[0] + " a " + M[n - 1]).toUpperCase() + " " + D.ano + (D.ate ? " · ATÉ " + D.ate : "");
   const gl = {TOTAL:"Total geral", FABIO:"Fábio", JOSY:"Josy", ADMINISTRATIVO:"Administrativo", ACTIONLINE:"Actionline"};
   document.getElementById("coorteGest").textContent = (lead || conv) ? "· Total geral (leads sem recorte de gestão)"
-    : "· " + (temG ? gl[gk] || gk : "Total geral (sem recorte para " + gestorAtivo + ")");
+    : "· " + (temG ? gl[gk] || ((CONFIG.gestores[gk] || {}).label) || gk : "Total geral (sem recorte para " + ((CONFIG.gestores[gestorAtivo] || {}).label || gestorAtivo) + ")");
   const desde = nA ? "jan/" + (D.ano - 1) : "jan/" + D.ano;
   document.getElementById("coorteSub").innerHTML = conv
     ? `Conversão em vidas: das pessoas que conversaram com o time em cada mês (linha), quantas viraram <b>vida vendida</b>, pelo mês da <b>1ª conversa</b> (coluna), buscando desde ${desde}. Mostra quanto cada safra de lead rende — o lead novo do mês e o lead resgatado de mês anterior.`
@@ -13273,7 +13273,7 @@ function renderAll() {
 // ── RENDER TRIMESTRE ──
 function renderTrimestre() {
   const meses = CONFIG.mesesNomes || ["Abril","Maio","Junho"];
-  const gestores = ["FABIO","JOSY","ADMINISTRATIVO","ACTIONLINE","TOTAL"];
+  const gestores = (typeof mgChaves === "function") ? mgChaves(["FABIO","JOSY","ADMINISTRATIVO","ACTIONLINE","TOTAL"]) : ["FABIO","JOSY","ADMINISTRATIVO","ACTIONLINE","TOTAL"];
   const triNome = CONFIG.triNome || "Trimestre";
   const _tit = (id,txt) => { const e=document.getElementById(id); if(e) e.textContent=txt; };
   _tit("triTitMeta", "🎯 Meta vs Realizado — " + triNome + " (por gestor)");
@@ -13797,7 +13797,8 @@ function renderComparativo() {
     const v = lod && Array.isArray(lod.origens) ? lod.origens.find(o => o.origem === "VPC") : null;
     return v && Array.isArray(v.dias) ? v.dias : []; };
   const G_CUF = { FABIO: "F", JOSY: "J" };
-  const semConv = !HAP && !isTot && !G_CUF[g];     // ADM / ActionLine: não recebem lead próprio
+  const _mgCuf = (typeof MG_KEY !== "undefined" && g === MG_KEY && typeof mgSelecao === "function") ? mgSelecao().filter(k => G_CUF[k]) : null;
+  const semConv = !HAP && !isTot && !(G_CUF[g] || (_mgCuf && _mgCuf.length));     // ADM / ActionLine: não recebem lead próprio
 
   // vidas do recorte: realizado (com SINTRO no Total) e base da conversão (sem SINTRO: os leads SINTRO estão fora)
   const realN = (m, n) => HAP ? hapVidN(m, n)
@@ -13810,6 +13811,9 @@ function renderComparativo() {
     if (HAP) return hapLeadsArr(m);
     if (isTot) { const L = DADOS_MESES[m].gestores.TOTAL.leads || [], v = vpcDia(m), h = hapLeadsArr(m) || [];
       return L.map((x, i) => x == null ? null : (x || 0) - (v[i] || 0) + (h[i] || 0)); }
+    if (_mgCuf && _mgCuf.length) { let tem = false; const out = [];
+      _mgCuf.forEach(k => { const a = cufDia(m, G_CUF[k], 0); if (a) { tem = true; a.forEach((v, i) => { out[i] = (out[i] || 0) + (v || 0); }); } });
+      return tem ? out : null; }
     return G_CUF[g] ? cufDia(m, G_CUF[g], 0) : null;
   };
   const leadsN = m => { const a = leadsDiaArr(m); if (!a) return null; let s = soma(a, N);
@@ -15021,6 +15025,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   var ORD=["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
   function dados(){
     var labels=[], interno=[], sintro=[], corr=[], keys=[];
+    var _cgG=(typeof cgm2Gest==='function')?cgm2Gest():'TOTAL';
         // jan–mar/26 não estão no payload (dash começa em Abr) — totais informados pelo usuário em 12/10/2026
     var PRE_MESES={"2026-01":8310,"2026-02":7621,"2026-03":10822};
     // janela = os 12 meses que terminam no mais recente da tela; o rotulo so' ganha o ano quando ha' dois anos
@@ -15034,15 +15039,16 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     jan.forEach(function(q){
       var k=VA_MESES[q%12], c=temNaTela(q)?DADOS_MESES[k]:null;
       if(!c){
+        if(_cgG!=='TOTAL') return;
         labels.push(rot(k,q)); keys.push(chv(q));
         interno.push(PRE_MESES[chv(q)]); sintro.push(0); corr.push(0); return;
       }
-      var g=(c.gestores||{}).TOTAL; if(!g) return;
+      var g=(c.gestores||{})[_cgG]; if(!g) return;
       var ac=g.acumulado, vInt=Array.isArray(ac)&&ac.length?ac[ac.length-1]:0;
       if(!vInt) return;
       var hm=(typeof HAPON_DATA!=='undefined'&&HAPON_DATA.meses&&HAPON_DATA.meses[k])?HAPON_DATA.meses[k]:null;
       labels.push(rot(k,q)); keys.push(chv(q));
-      interno.push(vInt); sintro.push(g.sintro||0); corr.push(hm&&hm.kpi?(hm.kpi.vidas||0):(g.hapon||0));
+      interno.push(vInt); sintro.push(g.sintro||0); corr.push(_cgG!=='TOTAL'?0:(hm&&hm.kpi?(hm.kpi.vidas||0):(g.hapon||0)));
     });
     return {labels:labels, interno:interno, sintro:sintro, corr:corr, keys:keys};
   }
@@ -15055,7 +15061,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     var fI=[], fC=[], vT=[], fT=[], tk=[];
     D.labels.forEach(function(_,i){
       var key=D.keys[i], pv=(typeof PLANO_VIDAS!=='undefined'&&PLANO_VIDAS.interno)?PLANO_VIDAS.interno[key]:null;
-      var base=pv&&pv.TOTAL, hap=(typeof PLANO_HAPON!=='undefined'&&PLANO_HAPON.hapon&&PLANO_HAPON.hapon[key])?PLANO_HAPON.hapon[key].TOTAL:null;
+      var base=pv&&pv[(typeof cgm2Gest==='function')?cgm2Gest():'TOTAL'], hap=(typeof PLANO_HAPON!=='undefined'&&PLANO_HAPON.hapon&&PLANO_HAPON.hapon[key])?PLANO_HAPON.hapon[key].TOTAL:null;
       if(!base||!base.length){ fI.push(null); fC.push(null); vT.push(0); fT.push(null); tk.push(null); return; }
       var vi=0, fi=0; base.forEach(function(x){ vi+=x.v; fi+=x.f; });
       var vc=0, fc=0;
@@ -15124,7 +15130,8 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
     var projLinha=null, idxProj=-1;
     try{
       var agora=new Date(), nomeCor=VA_MESES[agora.getMonth()], cCor=vaSeqReal(nomeCor)===agora.getFullYear()*12+agora.getMonth()?DADOS_MESES[nomeCor]:null;
-      var gCor=cCor&&!cCor.isTrimestre&&cCor.gestores&&cCor.gestores.TOTAL;
+      var _cgP=(typeof cgm2Gest==='function')?cgm2Gest():'TOTAL';
+      var gCor=cCor&&!cCor.isTrimestre&&cCor.gestores&&cCor.gestores[_cgP];
       var acS=gCor&&gCor.acumulado;
       if(Array.isArray(acS)&&acS.length){
         var ano=agora.getFullYear(), dnm=cCor.diasNoMes||acS.length;
@@ -15137,7 +15144,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         var projInt=uP?Math.round(acA/uP*uT+Math.max(0,acF-acA)):acF;
         var hm=(typeof HAPON_DATA!=='undefined'&&HAPON_DATA.meses&&HAPON_DATA.meses[nomeCor])?HAPON_DATA.meses[nomeCor]:null;
         var projCor=0;
-        if(hm&&hm.kpi){
+        if(_cgP==='TOTAL'&&hm&&hm.kpi){
           var totC=hm.kpi.vidas||0, acC=0;
           (hm.porDia||[]).forEach(function(q){ if(q.dia<=anc) acC+=q.total||0; });
           projCor=uP?Math.round(acC/uP*uT+Math.max(0,totC-acC)):totC;
@@ -15146,9 +15153,9 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
         // ponto do mês corrente IGUAL ao card Projeção Mensal: projTendencia(TOTAL) + proj de corretoras do Ranking
         var cardProj=null;
         try{
-          var pT=(typeof projTendencia==='function')?projTendencia('TOTAL'):0;
+          var pT=(typeof projTendencia==='function')?projTendencia(_cgP):0;
           var ddp=projCor;
-          try{ var dd0=hapRankingDados(); if(dd0&&dd0.proj!=null) ddp=dd0.proj; }catch(e5){}
+          if(_cgP==='TOTAL') try{ var dd0=hapRankingDados(); if(dd0&&dd0.proj!=null) ddp=dd0.proj; }catch(e5){}
           if(pT) cardProj=pT+ddp+((gCor&&gCor.sintro)||0);
         }catch(e6){}
         if(idxProj>=0) projLinha=D.labels.map(function(_,i){
@@ -15251,7 +15258,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
             if(idx4>=0){
               var pT4=(typeof projTendencia==='function')?projTendencia('TOTAL'):0;
               var dd4=null; try{ dd4=hapRankingDados(); }catch(e7){}
-              if(pT4&&dd4&&dd4.proj!=null){
+              if(pT4&&dd4&&dd4.proj!=null&&((typeof cgm2Gest!=='function')||cgm2Gest()==='TOTAL')){
                 var alvo=pT4+dd4.proj+((cC.gestores&&cC.gestores.TOTAL&&cC.gestores.TOTAL.sintro)||0);
                 if(ln4.data[idx4]!==alvo){ ln4.data[idx4]=alvo; ch4.update('none'); }
               }
@@ -15263,6 +15270,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
   }
   garante();
   setInterval(garante, 2000);
+  window.cgm2Redesenha=function(){ var cv=document.getElementById('chartMeses2026'); if(cv) desenha(cv); };
 })();
 </script>
 <script>
@@ -15747,7 +15755,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
           var tit=sec.querySelector('.chart-title');
           (tit&&tit.nextElementSibling?tit.nextElementSibling:tit).insertAdjacentElement('afterend',av);
         }
-        var nome=(typeof SEL_GESTOR_LABEL!=='undefined'&&SEL_GESTOR_LABEL[gestorAtivo])||gestorAtivo;
+        var nome=(typeof SEL_GESTOR_LABEL!=='undefined'&&SEL_GESTOR_LABEL[gestorAtivo])||((CONFIG.gestores[gestorAtivo]||{}).label)||gestorAtivo;
         av.textContent='⚠ Esta tabela mostra o TOTAL GERAL do mês — a classificação comercial (MQL/SQL/Improdutivo) ainda não existe recortada por gestão no painel; o filtro "'+nome+'" não se aplica aqui.';
         av.style.display='block';
       }else if(av){ av.style.display='none'; }
@@ -17557,5 +17565,467 @@ const COMP_UF = {"ufs":["SP","RN","MG","BA","PE","CE","GO","RJ","PR","DF","PA","
 
 </script>
 <!-- === FIM COMP_UF === -->
+<script id="multiGestaoFront">
+/* ============================================================================================
+   MULTI-GESTÃO no filtro "Gestão" do Vendas Diária (David, 18/12/2026)
+   --------------------------------------------------------------------------------------------
+   O seletor vira uma lista de caixas: Total geral (nenhuma marcada) | Fabio | Josy |
+   Administrativo | Actionline | HapON Corretoras.
+   - 1 gestão marcada  -> comportamento ORIGINAL (setGestor(k)), nada muda.
+   - 2+ gestões        -> gestão VIRTUAL "__MULTI__" = SOMA das marcadas, criada em todo dado que é
+     indexado por gestão (DADOS_MESES.*.gestores, funil de atendimento, PPO, PPO valor, Funil PF,
+     Cohort, Vidas por plano, Leads do ranking). A chave é NÃO-ENUMERÁVEL: quem itera
+     Object.keys(gestores) não a enxerga; quem lê gestores[gestorAtivo] lê a soma.
+   - HapON Corretoras continua exclusiva (só tem recorte nos Orçamentos PF, como antes): marcá-la
+     desmarca as outras e vice-versa.
+   - Percentuais/médias NÃO são somados: são recalculados (retrabalho, % imaturo, conv da linha,
+     idade média do status ponderada por casos). Conversão/projeção/MVP saem da soma das bases.
+   - Ranking Consolidado: mostra só as gestões marcadas; com 2+ a linha "Total" vira
+     "Total selecionado" recalculada sobre as linhas visíveis (depois de SINTRO/HapON aplicados).
+   Auto-contido: injetado pelo aplicar_front_multi_gestao.py antes do </body>.
+   ============================================================================================ */
+(function () {
+  if (typeof setGestor !== "function" || typeof CONFIG === "undefined") return;
+  var MG = "__MULTI__";
+  var ORDEM = ["FABIO", "JOSY", "ADMINISTRATIVO"];            // opções do filtro
+  var CHAVES = ["FABIO", "JOSY", "ADMINISTRATIVO", "ACTIONLINE"]; // chaves que aparecem nos dados
+  var HAP = "HAPON CORRETORAS";
+  var ROT = { FABIO: "Fabio", JOSY: "Josy", ADMINISTRATIVO: "Administrativo", ACTIONLINE: "Actionline" };
+  ROT[HAP] = "HapON Corretoras";
+  var sel = [];                       // [] = Total geral
+  var _setGestor = setGestor;
+  window.mgSelecao = function () { return sel.slice(); };
+  // lista de linhas p/ tabelas "por gestão": Total geral -> padrão; 1 gestão -> só ela; 2+ -> elas + total da seleção
+  window.mgChaves = function (padrao) {
+    if (!sel.length || sel[0] === HAP) return padrao.filter(function (k) { return k !== "ACTIONLINE"; });
+    if (sel.length === 1) return sel.slice();
+    return sel.concat([MG]);
+  };
+  window.mgAtivo = function () { return gestorAtivo === MG; };
+  window.MG_KEY = MG;
+
+  /* ---------------- soma genérica ---------------- */
+  function isNum(x) { return typeof x === "number" && isFinite(x); }
+  function r1(x) { return Math.round(x * 10) / 10; }
+  function r2(x) { return Math.round(x * 100) / 100; }
+  function primeiro(arrs) {
+    for (var i = 0; i < arrs.length; i++) for (var j = 0; j < arrs[i].length; j++)
+      if (arrs[i][j] !== null && arrs[i][j] !== undefined) return arrs[i][j];
+    return undefined;
+  }
+  function idKey(o) {
+    var ks = Object.keys(o);
+    for (var i = 0; i < ks.length; i++) if (typeof o[ks[i]] === "string") return ks[i];
+    return null;
+  }
+  function numKey(o) {
+    var ks = Object.keys(o);
+    for (var i = 0; i < ks.length; i++) if (isNum(o[ks[i]])) return ks[i];
+    return null;
+  }
+  function desc(a, k) {
+    for (var i = 1; i < a.length; i++) if ((a[i - 1] || {})[k] < (a[i] || {})[k]) return false;
+    return a.length > 1;
+  }
+  function fixRatios(o) {
+    if ("retrabalho" in o && isNum(o.orcs) && isNum(o.totCasos)) o.retrabalho = o.totCasos ? r2(o.orcs / o.totCasos) : 0;
+    if ("pctImaturo" in o && isNum(o.imaturos) && isNum(o.totCasos)) o.pctImaturo = o.totCasos ? r1(100 * o.imaturos / o.totCasos) : 0;
+    if ("conv" in o && isNum(o.vImpl) && isNum(o.vidas)) o.conv = o.vidas ? r1(100 * o.vImpl / o.vidas) : 0;
+  }
+  function somaArr(arrs, path) {
+    var s = primeiro(arrs);
+    if (Array.isArray(s) && typeof s[0] === "string") {            // tuplas [rotulo, n, n, ...]
+      var ordem = [], grp = {};
+      arrs.forEach(function (a) { a.forEach(function (t) {
+        if (!Array.isArray(t)) return;
+        if (!grp[t[0]]) { grp[t[0]] = []; ordem.push(t[0]); }
+        grp[t[0]].push(t);
+      }); });
+      var pond = /porStatus$/.test(path);                         // [status, casos, vidas, idade média]
+      return ordem.map(function (k) {
+        var ts = grp[k], L = Math.max.apply(null, ts.map(function (t) { return t.length; })), out = [k];
+        for (var i = 1; i < L; i++) {
+          if (pond && i === 3) {
+            var w = 0, sw = 0;
+            ts.forEach(function (t) { if (isNum(t[3])) { w += t[3] * (t[1] || 0); sw += (t[1] || 0); } });
+            out.push(sw ? r1(w / sw) : 0);
+          } else out.push(ts.reduce(function (a, t) { return a + (isNum(t[i]) ? t[i] : 0); }, 0));
+        }
+        return out;
+      });
+    }
+    if (s && typeof s === "object" && !Array.isArray(s)) {           // linhas {rotulo, numeros...}
+      var id = idKey(s);
+      if (id) {
+        var ordem2 = [], grp2 = {};
+        arrs.forEach(function (a) { a.forEach(function (r) {
+          if (!r || typeof r !== "object") return;
+          var k = String(r[id]);
+          if (!grp2[k]) { grp2[k] = []; ordem2.push(k); }
+          grp2[k].push(r);
+        }); });
+        var res = ordem2.map(function (k) { return soma(grp2[k], path + "[]"); });
+        var nk = numKey(s);
+        if (nk && desc(arrs[0], nk)) res.sort(function (a, b) { return (b[nk] || 0) - (a[nk] || 0); });
+        return res;
+      }
+    }
+    var L2 = Math.max.apply(null, arrs.map(function (a) { return a.length; })), out2 = [];
+    for (var i2 = 0; i2 < L2; i2++) out2.push(soma(arrs.map(function (a) { return a[i2]; }), path + "[]"));
+    return out2;
+  }
+  function soma(vals, path) {
+    vals = vals.filter(function (v) { return v !== undefined; });
+    if (!vals.length) return undefined;
+    var nn = vals.filter(function (v) { return v !== null; });
+    if (!nn.length) return null;
+    var f = nn[0];
+    if (typeof f === "number") return nn.reduce(function (a, b) { return a + (isNum(b) ? b : 0); }, 0);
+    if (typeof f === "string") return f;
+    if (typeof f === "boolean") return nn.some(Boolean);
+    if (Array.isArray(f)) return somaArr(nn.filter(Array.isArray), path);
+    if (typeof f === "object") {
+      var keys = [], out = {};
+      nn.forEach(function (o) { if (o && typeof o === "object") Object.keys(o).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
+      keys.forEach(function (k) { out[k] = soma(nn.map(function (o) { return o ? o[k] : undefined; }), path + "." + k); });
+      fixRatios(out);
+      return out;
+    }
+    return f;
+  }
+  window.mgSoma = soma;   // exposto p/ conferência
+
+  /* ---------------- gestão virtual em todo dado indexado por gestão ---------------- */
+  var PULA = { ativosSupervisor: 1, vendasAntSupervisor: 1, ranking: 1, sintroRanking: 1, haponRanking: 1,
+               leadsOrigemDia: 1, leadsConversao: 1, leadsOrigem: 1, leadsTipo: 1, classificacaoComercial: 1 };
+  function ehMapaGestao(o) {
+    var n = 0;
+    for (var i = 0; i < CHAVES.length; i++) if (Object.prototype.hasOwnProperty.call(o, CHAVES[i])) n++;
+    return n >= 2;
+  }
+
+  /* ---------------- ACTIONLINE dentro de FÁBIO (David, 18/12/2026) ----------------
+     A Actionline é uma equipe da gestão Fábio (cadastro: gestão FABIO + supervisor ACTIONLINE). Desde jul/26
+     as vendas já chegam somadas no Fábio, mas vários blocos ainda guardam a Actionline à parte (leads do
+     ranking, vidas por plano, cohort, Orçamentos PF, SINTRO de jun–nov e o digital de abr–jun). Aqui, em
+     todo dado indexado por gestão, FABIO passa a ser FABIO + ACTIONLINE e a chave ACTIONLINE fica zerada
+     (a linha some do ranking, que já esconde gestão sem venda). Meta e ativos continuam os do Fábio
+     (a meta 200 da Actionline é herança do modelo da planilha; os ativos do Fábio já contam a equipe).
+     No ranking a equipe vira um supervisor "ACTIONLINE" dentro do Fábio. */
+  var dobrados = new WeakSet();
+  function zera(v) {
+    if (typeof v === "number") return 0;
+    if (Array.isArray(v)) {
+      var s = primeiro([v]);
+      if (Array.isArray(s) && typeof s[0] === "string") return [];
+      if (s && typeof s === "object" && !Array.isArray(s) && idKey(s)) return [];
+      return v.map(function (x) { return x === null ? null : zera(x); });
+    }
+    if (v && typeof v === "object") { var o = {}; Object.keys(v).forEach(function (k) { o[k] = zera(v[k]); }); return o; }
+    return v;
+  }
+  function dobraMapa(o, nomeCampo, path) {
+    if (dobrados.has(o) || o.ACTIONLINE === undefined) return;
+    dobrados.add(o);
+    var f = o.FABIO, a = o.ACTIONLINE;
+    if (nomeCampo === "ativosSupervisor" || nomeCampo === "vendasAntSupervisor") {   // {gestao: {supervisor: n}}
+      var m = Object.assign({}, f || {});
+      Object.keys(a || {}).forEach(function (k) { m[k] = (m[k] || 0) + (a[k] || 0); });
+      o.FABIO = m; o.ACTIONLINE = {};
+      return;
+    }
+    var v = f === undefined ? a : soma([f, a], path + ".FABIO");
+    if (nomeCampo === "gestores" && v && typeof v === "object" && f) {
+      v.label = f.label; v.meta = f.meta; v.ativos = f.ativos;
+    }
+    o.FABIO = v;
+    var z = zera(a);
+    if (nomeCampo === "gestores" && z && typeof z === "object") { z.label = a.label; z.meta = null; z.ativos = a.ativos == null ? a.ativos : 0; }
+    o.ACTIONLINE = z;
+  }
+  function dobraVarre(o, path, nomeCampo, prof, vistos) {
+    if (!o || typeof o !== "object" || prof > 7 || vistos.has(o)) return;
+    vistos.add(o);
+    if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) dobraVarre(o[i], path + "[]", nomeCampo, prof + 1, vistos); return; }
+    if (Object.prototype.hasOwnProperty.call(o, "ACTIONLINE") && (o.FABIO !== undefined || ehMapaGestao(o))) { dobraMapa(o, nomeCampo, path); return; }
+    Object.getOwnPropertyNames(o).forEach(function (k) {
+      if (k === MG) return;
+      var v = o[k];
+      if (k === "ranking" && Array.isArray(v)) {           // linhas do ranking: equipe vira supervisor do Fábio
+        v.forEach(function (r) { if (r && r.gestao === "ACTIONLINE") r.gestao = "FABIO"; });
+        return;
+      }
+      if (v && typeof v === "object") dobraVarre(v, path + "." + k, k, prof + 1, vistos);
+    });
+  }
+  function dobraActionline() {
+    var vistos = new Set();
+    raizes().forEach(function (r) { dobraVarre(r, "", "", 0, vistos); });
+  }
+  function define(o, path, nomeCampo) {
+    var vals = sel.filter(function (k) { return o[k] !== undefined; }).map(function (k) { return o[k]; });
+    if (!vals.length) { try { delete o[MG]; } catch (e) {} return; }
+    var v = soma(vals, path);
+    if (nomeCampo === "gestores" && v && typeof v === "object") {
+      v.label = sel.map(function (k) { return (o[k] && o[k].label) || ROT[k] || k; }).join(" + ");
+      // gestão sem meta (ex.: Administrativo) entra com 0; só fica sem meta se nenhuma marcada tiver
+      if (sel.every(function (k) { return !o[k] || o[k].meta == null; })) v.meta = null;
+    }
+    Object.defineProperty(o, MG, { value: v, enumerable: false, configurable: true, writable: true });
+  }
+  function varre(o, path, nomeCampo, prof, vistos) {
+    if (!o || typeof o !== "object" || prof > 7 || vistos.has(o)) return;
+    vistos.add(o);
+    if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) varre(o[i], path + "[]", nomeCampo, prof + 1, vistos); return; }
+    if (ehMapaGestao(o)) { define(o, path, nomeCampo); return; }
+    Object.getOwnPropertyNames(o).forEach(function (k) {
+      if (k === MG || PULA[k]) return;
+      var v = o[k];
+      if (v && typeof v === "object") varre(v, path + "." + k, k, prof + 1, vistos);
+    });
+  }
+  function raizes() {
+    var r = [];
+    try { r.push(DADOS_MESES); } catch (e) {}
+    try { r.push(CONFIG); } catch (e) {}
+    try { r.push(PPO_DATA); } catch (e) {}
+    try { r.push(PPO_VALOR); } catch (e) {}
+    try { r.push(FUNIL_PF_DATA); } catch (e) {}
+    try { r.push(COORTE_DATA); } catch (e) {}
+    try { r.push(PLANO_VIDAS); } catch (e) {}
+    try { r.push(RANKING_LEADS); } catch (e) {}
+    return r.filter(Boolean);
+  }
+  function constroi() {
+    if (sel.length < 2) return;
+    var vistos = new Set();
+    raizes().forEach(function (r) { varre(r, "", "", 0, vistos); });
+  }
+  window.mgConstroi = constroi;
+
+  /* ---------------- estado / seletor ---------------- */
+  function rotuloSel() {
+    if (!sel.length) return "Total geral";
+    return sel.map(function (k) { return ROT[k] || k; }).join(" + ");
+  }
+  function opcaoMulti() {
+    var sg = document.getElementById("selGestor");
+    if (!sg) return;
+    var op = sg.querySelector('option[value="' + MG + '"]');
+    if (!op) { op = document.createElement("option"); op.value = MG; sg.appendChild(op); }
+    op.textContent = rotuloSel();
+  }
+  function aplica() {
+    if (sel.length === 0) _setGestor("TOTAL");
+    else if (sel.length === 1) _setGestor(sel[0]);
+    else {
+      constroi();
+      opcaoMulti();
+      gestorSel = MG;
+      gestorAtivo = MG;
+      var sg = document.getElementById("selGestor"); if (sg) sg.value = MG;
+      var nota = document.getElementById("selGestorNota"); if (nota) nota.style.display = "none";
+      renderAll();
+    }
+    sincUI();
+  }
+  // chamadas antigas de setGestor("X") (de outros pontos do painel) viram seleção única
+  window.setGestor = function (g) {
+    if (g === "ACTIONLINE") g = "FABIO";            // Actionline é equipe do Fábio
+    sel = (!g || g === "TOTAL") ? [] : (g === MG ? sel : [g]);
+    aplica();
+  };
+  window.mgToggle = function (k) {
+    if (k === "TOTAL") sel = [];
+    else if (k === HAP) sel = sel.indexOf(HAP) >= 0 ? [] : [HAP];
+    else {
+      sel = sel.filter(function (x) { return x !== HAP; });
+      var i = sel.indexOf(k);
+      if (i >= 0) sel.splice(i, 1); else sel.push(k);
+      sel.sort(function (a, b) { return ORDEM.indexOf(a) - ORDEM.indexOf(b); });
+    }
+    aplica();
+  };
+
+  // gráfico "Resultado mês a mês": qual gestão desenhar (TOTAL quando o filtro é Total geral ou HapON)
+  window.cgm2Gest = function () {
+    var g = gestorAtivo;
+    return (g && g !== "TOTAL" && CONFIG && CONFIG.gestores && CONFIG.gestores[g]) ? g : "TOTAL";
+  };
+  var cgUlt = "TOTAL";
+  function cgm2Sinc() {
+    var assin = cgm2Gest() === "TOTAL" ? "TOTAL" : rotuloSel();
+    var card = document.getElementById("cardMeses2026");
+    if (card) {
+      var tit = card.querySelector(".chart-title"), sp = document.getElementById("cgm2GestLbl");
+      if (tit && !sp) { sp = document.createElement("span"); sp.id = "cgm2GestLbl"; sp.style.cssText = "color:#64748b;font-weight:400;font-size:12px;margin-left:6px"; tit.appendChild(sp); }
+      if (sp) sp.textContent = assin === "TOTAL" ? "" : "· " + assin + " (sem Corretoras; desde abr)";
+    }
+    if (assin !== cgUlt && typeof window.cgm2Redesenha === "function") { cgUlt = assin; window.cgm2Redesenha(); }
+  }
+  // projeção/consolidado: recria a soma antes de cada render (troca de mês/trimestre/ano)
+  var _ra = window.renderAll;
+  window.renderAll = function () {
+    try { dobraActionline(); } catch (e) { console.warn("[multi-gestao] actionline:", e); }
+    if (gestorAtivo === MG) constroi();
+    var r = _ra.apply(this, arguments);
+    try { cgm2Sinc(); } catch (e) { console.warn("[multi-gestao] meses:", e); }
+    return r;
+  };
+  if (typeof window.vaSincroniza === "function") {
+    var _vs = window.vaSincroniza;
+    window.vaSincroniza = function () {
+      var r = _vs.apply(this, arguments);
+      try { dobraActionline(); } catch (e) {}
+      if (gestorAtivo === MG) constroi();
+      return r;
+    };
+  }
+  // SEL_GESTOR_LABEL (aviso da tabela de origens) — se existir, ganha o rótulo da seleção
+  try { if (typeof SEL_GESTOR_LABEL !== "undefined") Object.defineProperty(SEL_GESTOR_LABEL, MG, { get: rotuloSel, configurable: true }); } catch (e) {}
+
+  /* ---------------- Ranking Consolidado: só as gestões marcadas ---------------- */
+  function chaveDaLinha(tr) {
+    var t = (tr.cells[0] ? tr.cells[0].textContent : "").replace(/^[\s▶▼]+/, "").trim();
+    if (/^Total/i.test(t)) return "TOTAL";
+    if (/^HapON/i.test(t)) return HAP;
+    var gs = CONFIG.gestores || {};
+    for (var i = 0; i < ORDEM.length; i++) if (gs[ORDEM[i]] && gs[ORDEM[i]].label === t) return ORDEM[i];
+    return null;
+  }
+  function num(el) { return el ? (parseInt(String(el.textContent).replace(/\./g, "").replace(/[^\d-]/g, ""), 10) || 0) : 0; }
+  function filtraRanking() {
+    var tbody = document.getElementById("tabela");
+    if (!tbody || !sel.length || sel[0] === HAP || (CONFIG && CONFIG.isTrimestre)) return;
+    var grupos = [], atual = null;
+    Array.prototype.forEach.call(tbody.children, function (tr) {
+      if (tr.classList.contains("rt_det") && atual) atual.det.push(tr);
+      else { atual = { tr: tr, det: [], k: chaveDaLinha(tr) }; grupos.push(atual); }
+    });
+    var tot = null, vis = [];
+    grupos.forEach(function (g) {
+      if (g.k === "TOTAL") { tot = g; return; }
+      var mostra = g.k === null ? true : sel.indexOf(g.k) >= 0;
+      if (!mostra) { g.tr.style.display = "none"; g.det.forEach(function (d) { d.style.display = "none"; d.dataset.mgOculto = "1"; }); }
+      else vis.push(g);
+    });
+    if (!tot) return;
+    if (sel.length === 1) { tot.tr.style.display = "none"; return; }
+    // Total selecionado = soma das linhas visíveis (já com SINTRO/ajustes dos outros módulos)
+    var c = tot.tr.cells, S = function (i) { return vis.reduce(function (a, g) { return a + num(g.tr.cells[i]); }, 0); };
+    var temTodasLeads = vis.every(function (g) { return /\d/.test(g.tr.cells[1].textContent); });
+    var leads = S(1), real = S(2), proj = S(6), pf = S(11), pme = S(12), ade = S(13), vend = S(9);
+    var semMeta = vis.every(function (g) { return !/\d/.test(g.tr.cells[4].textContent); });   // "—" conta como 0
+    var meta = S(4);
+    var mvpNum = vis.reduce(function (a, g) { var t = g.tr.cells[8].getAttribute("title") || ""; var m = t.match(/^([\d.]+) vidas/); return a + (m ? parseInt(m[1].replace(/\./g, ""), 10) : 0); }, 0);
+    var ref = (diaFim / CONFIG.diasNoMes) * 100;
+    c[0].innerHTML = "Total selecionado <span style='font-weight:400;color:#64748b;font-size:11px'>(" + rotuloSel() + ")</span>";
+    c[1].textContent = temTodasLeads && leads ? fmt(leads) : "—";
+    c[2].textContent = fmt(real);
+    c[2].removeAttribute("title");
+    c[3].textContent = temTodasLeads && leads && typeof rlPeriodoTodo === "function" && rlPeriodoTodo()
+      ? (real / leads * 100).toFixed(1) + "%" : "—";
+    c[4].textContent = semMeta ? "—" : fmt(meta);
+    if (!semMeta && meta > 0) {
+      var p = real / meta * 100;
+      c[5].innerHTML = '<span class="badge ' + badgeClass(p, ref) + '">' + p.toFixed(1) + "%</span>";
+      c[7].textContent = (proj / meta * 100).toFixed(1) + "%";
+    } else { c[5].textContent = "—"; c[7].textContent = "—"; }
+    c[6].textContent = fmt(proj);
+    c[8].textContent = vend > 0 && mvpNum ? (mvpNum / vend).toFixed(1) : "—";
+    c[8].setAttribute("title", vend > 0 ? fmt(mvpNum) + " vidas / " + fmt(vend) + " vendedores" : "");
+    c[9].textContent = vend > 0 ? fmt(vend) : "—";
+    var G = CONFIG.gestores[MG];
+    if (G && G.vendas_ant) {
+      var va = ((projTendencia(MG) / G.vendas_ant) - 1) * 100;
+      c[10].textContent = (va >= 0 ? "+" : "") + va.toFixed(1) + "%";
+      c[10].style.color = va >= 0 ? "#1D9E75" : "#D85A30";
+    } else c[10].textContent = "—";
+    c[11].textContent = fmt(pf); c[12].textContent = fmt(pme); c[13].textContent = fmt(ade);
+    tbody.appendChild(tot.tr);   // total sempre por último
+  }
+  var _rt = window.renderTabela;
+  if (typeof _rt === "function") window.renderTabela = function () {
+    var r = _rt.apply(this, arguments);
+    try { filtraRanking(); } catch (e) { console.warn("[multi-gestao] ranking:", e); }
+    return r;
+  };
+  // expandir/colapsar não pode reabrir linhas de gestão escondida
+  if (typeof window.rtExpandAll === "function") {
+    var _rx = window.rtExpandAll;
+    window.rtExpandAll = function () {
+      var r = _rx.apply(this, arguments);
+      document.querySelectorAll('#tabela tr[data-mg-oculto="1"]').forEach(function (d) { d.style.display = "none"; });
+      return r;
+    };
+  }
+
+  /* ---------------- UI: caixas de seleção ---------------- */
+  function montaUI() {
+    var sg = document.getElementById("selGestor");
+    if (!sg || document.getElementById("mgBtn")) return;
+    sg.style.display = "none";
+    var css = document.createElement("style");
+    css.textContent =
+      "#mgWrap{position:relative;display:inline-block}" +
+      "#mgBtn{min-width:150px;text-align:left;cursor:pointer;display:inline-flex;align-items:center;justify-content:space-between;gap:8px}" +
+      "#mgBtn .mg-car{font-size:9px;opacity:.8}" +
+      "#mgPanel{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:9999;background:#fff;color:#1a1a2e;" +
+      "border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.18);padding:6px;min-width:210px}" +
+      "#mgPanel.open{display:block}" +
+      "#mgPanel label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:12px;cursor:pointer;white-space:nowrap}" +
+      "#mgPanel label:hover{background:#f1f5f9}" +
+      "#mgPanel input{accent-color:#185FA5;margin:0}" +
+      "#mgPanel .mg-sep{border-top:1px solid #e2e8f0;margin:4px 2px}" +
+      "#mgPanel .mg-nota{font-size:10.5px;color:#64748b;padding:4px 8px 2px;white-space:normal;line-height:1.35}";
+    document.head.appendChild(css);
+    var w = document.createElement("span"); w.id = "mgWrap";
+    w.innerHTML = '<button type="button" id="mgBtn" class="filter-select" aria-haspopup="true" aria-expanded="false">' +
+      '<span id="mgBtnTxt">Total geral</span><span class="mg-car">▼</span></button><div id="mgPanel" role="menu"></div>';
+    sg.parentNode.insertBefore(w, sg.nextSibling);
+    var itens = [["TOTAL", "Total geral"]].concat(ORDEM.map(function (k) { return [k, ROT[k]]; }));
+    var h = "";
+    itens.forEach(function (it, i) {
+      h += '<label><input type="checkbox" data-k="' + it[0] + '"> ' + it[1] + "</label>";
+      if (i === 0) h += '<div class="mg-sep"></div>';
+    });
+    h += '<div class="mg-sep"></div><label><input type="checkbox" data-k="' + HAP + '"> HapON Corretoras</label>' +
+      '<div class="mg-nota">Marque uma ou mais gestões: o painel mostra a soma delas. Fabio inclui a equipe Actionline. HapON Corretoras é um recorte à parte (só Orçamentos PF).</div>';
+    var pn = w.querySelector("#mgPanel");
+    pn.innerHTML = h;
+    pn.addEventListener("change", function (ev) { var k = ev.target && ev.target.dataset.k; if (k) mgToggle(k); });
+    pn.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    var btn = w.querySelector("#mgBtn");
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var aberto = pn.classList.toggle("open");
+      btn.setAttribute("aria-expanded", aberto ? "true" : "false");
+    });
+    document.addEventListener("click", function () { pn.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); });
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") pn.classList.remove("open"); });
+    sincUI();
+  }
+  function sincUI() {
+    var t = document.getElementById("mgBtnTxt");
+    if (t) { t.textContent = rotuloSel(); t.parentNode.title = rotuloSel(); }
+    document.querySelectorAll("#mgPanel input[type=checkbox]").forEach(function (cb) {
+      var k = cb.dataset.k;
+      cb.checked = k === "TOTAL" ? sel.length === 0 : sel.indexOf(k) >= 0;
+    });
+  }
+  // o syncMesBtns original escreve gestorAtivo no <select> escondido: mantém o botão coerente
+  if (typeof window.syncMesBtns === "function") {
+    var _sm = window.syncMesBtns;
+    window.syncMesBtns = function () { var r = _sm.apply(this, arguments); if (gestorAtivo === MG) { opcaoMulti(); var sg = document.getElementById("selGestor"); if (sg) sg.value = MG; } sincUI(); return r; };
+  }
+  function inicia() {
+    montaUI();
+    var op = document.querySelector('#selGestor option[value="ACTIONLINE"]'); if (op) op.remove();
+    try { dobraActionline(); renderAll(); } catch (e) { console.warn("[multi-gestao] inicio:", e); }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", inicia); else inicia();
+})();
+
+</script>
 </body>
 </html>
