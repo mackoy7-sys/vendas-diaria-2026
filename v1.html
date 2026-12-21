@@ -14338,6 +14338,7 @@ function checkLogin(){
       '<button class="lp-tab' + (st.sub === 'geral' ? ' on' : '') + '" data-s="geral">Visão geral</button>' +
       '<button class="lp-tab' + (st.sub === 'fila' ? ' on' : '') + '" data-s="fila">Por Fila</button>' +
       (typeof LEADS_ORIGEM !== 'undefined' ? '<button class="lp-tab' + (st.sub === 'origem' ? ' on' : '') + '" data-s="origem">Leads por Promotor</button>' : '') +
+      '<button class="lp-tab' + (st.sub === 'filas' ? ' on' : '') + '" data-s="filas">Conversão por Origem</button>' +
       '<div class="lp-sel"><span>Mês</span><select id="lpMes">' + ks.map(function(k){ return '<option value="' + k + '"' + (k === st.mes ? ' selected' : '') + '>' + P.meses[k].rot + '</option>'; }).join('') + '</select>' +
       '<span>dados até ' + ('0' + m.ate).slice(-2) + '/' + st.mes.slice(5) + ' · gerado ' + esc(P.geradoEm) + '</span></div>';
     el.querySelectorAll('.lp-tab').forEach(function(b){ b.onclick = function(){ st.sub = b.dataset.s; render(); }; });
@@ -14666,11 +14667,18 @@ function checkLogin(){
   }
   /* LOP-FIM */
 
+  /* FILAS-INI (aplicar_front_filas.py) */
+  function filasOrig(){
+    var body = document.getElementById('lpBody');
+    body.innerHTML = '<iframe id="filasFrame" title="Conversão por Origem — por vendedor" src="filas.html" style="width:100%;height:calc(100vh - 190px);min-height:680px;border:0;border-radius:12px;background:#f4f6fd"></iframe>';
+  }
+  /* FILAS-FIM */
+
   function render(){
     if (!P || !Object.keys(P.meses).length){ document.getElementById('lpBody').innerHTML = '<div class="lp-card"><p class="d">Dados de leads indisponíveis neste build.</p></div>'; return; }
     if (!st.mes || !P.meses[st.mes]){ var ks0 = mesKeys(), ok0 = ks0.filter(function(k){ return P.meses[k].ate >= 7; }); st.mes = (ok0.length ? ok0 : ks0).slice(-1)[0]; }
     top();
-    painel.classList.toggle('lov2', st.sub === 'origem'); if (st.sub === 'geral') geral(); else if (st.sub === 'origem') origemProm(); else fila();
+    painel.classList.toggle('lov2', st.sub === 'origem' || st.sub === 'filas'); if (st.sub === 'geral') geral(); else if (st.sub === 'origem') origemProm(); else if (st.sub === 'filas') filasOrig(); else fila();
   }
 
   var _sv = window.setView;
