@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "run_id": "daily-20261223T085151",
+  "run_id": "daily-20261223T164027",
   "component": "vendas_diaria",
   "status": "UPDATED",
   "core_status": "PUBLISHED",
   "optional_status": "OK",
   "source": "datalake",
   "as_of": "2026-12-23",
-  "generated_at": "2026-12-23T09:34:51-03:00",
+  "generated_at": "2026-12-23T17:42:48-03:00",
   "warnings": []
 }
