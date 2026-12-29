@@ -14747,7 +14747,7 @@ function checkLogin(){
   /* FILAS-INI (aplicar_front_filas.py) */
   function filasOrig(){
     var body = document.getElementById('lpBody');
-    body.innerHTML = '<iframe id="filasFrame" title="Conversão por Origem — por vendedor" src="filas.html" style="width:100%;height:calc(100vh - 190px);min-height:680px;border:0;border-radius:12px;background:#f4f6fd"></iframe>';
+    body.innerHTML = '<iframe id="filasFrame" title="Conversão por Origem" src="filas.html#origem" style="width:100%;height:calc(100vh - 190px);min-height:680px;border:0;border-radius:12px;background:#f4f6fd"></iframe>';
   }
   /* FILAS-FIM */
 
@@ -16975,13 +16975,19 @@ const RANKING_GERAL = {"ref":"14/12/2026","praca":{"11":"São Paulo / RMSP","12"
     "#rkgPanel .rg-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:8px}" +
     "#rkgTip{position:fixed;pointer-events:none;background:#fff;border:1px solid #CBD5E1;border-radius:9px;padding:8px 10px;font:12px/1.5 Arial,sans-serif;color:" + INK + ";box-shadow:0 6px 18px rgba(15,41,123,.12);z-index:900;display:none;max-width:300px}" +
     "#rkgTip b{color:" + NAVY + "}" +
+    "#rkgPanel .rg-abas{max-width:1320px;margin:0 auto;padding:10px 16px 0;display:flex;gap:22px}" +
+    "#rkgPanel .rg-abas button{background:none;border:0;border-bottom:3px solid transparent;padding:6px 2px 8px;font:600 14px Arial,sans-serif;color:" + GRAY + ";cursor:pointer}" +
+    "#rkgPanel .rg-abas button.on{color:" + NAVY + ";border-color:#FFC629;font-weight:700}" +
+    "#rkgPanel #rg360 iframe{display:block;width:100%;height:calc(100vh - 170px);min-height:600px;border:0;background:#f4f6fd}" +
     "@media (max-width:1100px){#rkgPanel .rg-grid{grid-template-columns:1fr}#rkgPanel .rg-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}";
   document.head.appendChild(css);
 
   var painel = document.createElement("div");
   painel.id = "rkgPanel";
   painel.innerHTML =
-    '<div class="rg-wrap">' +
+    '<div class="rg-abas" id="rgAbas"><button data-v="praca" class="on">Por pra&ccedil;a</button><button data-v="sup">Ficha 360 do supervisor</button></div>' +
+    '<div id="rg360" style="display:none"></div>' +
+    '<div class="rg-wrap" id="rgPraca">' +
     "<h2>Ranking geral &mdash; quem performa melhor em cada pra&ccedil;a</h2>" +
     '<p class="rg-sub">F&aacute;bio, Josy e HapON Corretoras na mesma r&eacute;gua: vidas, leads e convers&atilde;o por estado e por pra&ccedil;a (DDD do lead). No modo Supervisor, cada supervisor (e cada corretora, na HapON) disputa por conta pr&oacute;pria.</p>' +
     '<div class="rg-bar">' +
@@ -17347,10 +17353,19 @@ const RANKING_GERAL = {"ref":"14/12/2026","praca":{"11":"São Paulo / RMSP","12"
     $("rgLeitura").innerHTML = partes.join(" ") || "Sem base suficiente neste recorte.";
   }
 
+  // ---------- subabas: Por praca | Ficha 360 (pagina propria filas.html, gerada por supervisor_360.py) ----------
+  function mostraAba(v) {
+    var c = $("rg360"), s = v === "sup"; hideTip();
+    if (s && !c.firstChild) c.innerHTML = '<iframe id="rg360Frame" title="Ficha 360 do supervisor" src="filas.html#ficha"></iframe>';
+    c.style.display = s ? "block" : "none"; $("rgPraca").style.display = s ? "none" : "block"; painel.scrollTop = 0;
+    [].forEach.call($("rgAbas").children, function (x) { x.classList.toggle("on", x.dataset.v === v); });
+  }
+
   // ---------- eventos ----------
   painel.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     var grp = b.parentNode && b.parentNode.id;
+    if (grp === "rgAbas") { mostraAba(b.dataset.v); return; }
     if (grp === "rgMes") { st.mes = +b.dataset.v; }
     else if (grp === "rgMet") { st.met = b.dataset.v; }
     else if (grp === "rgDisp") { st.disp = b.dataset.v; }
