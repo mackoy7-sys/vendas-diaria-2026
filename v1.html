@@ -5459,7 +5459,7 @@ function hapBarraH(canvasId, chave, linhas, cores) {
 // aplicado aos dias uteis restantes; fim de semana e feriado nacional nao recebem projecao. Mes fechado = realizado.
 // REGRA ÚNICA DE PROJEÇÃO (David, 04/11/2026): time interno e corretoras usam o MESMO cálculo quando há cálculo —
 // (realizado até a âncora ÷ dias úteis até a âncora) × dias úteis do mês + vendas já registradas após a âncora (agendadas).
-// Âncora = hoje-2 no mês corrente (CONFIG.diaAtual em mês fechado); enquanto não há dia útil até D-2, usa D-1 (David, 04/11/2026).
+// Âncora = D-1 do dado (CONFIG.diaDados) no mês corrente (CONFIG.diaAtual em mês fechado) -- regra do David 30/12/2026.
 // Se nem até D-1 há dia útil, a projeção é o próprio realizado, para os dois. `acum(d)` = acumulado da série até o dia d.
 function projAncora(acum) {
   const MES = { janeiro: 0, fevereiro: 1, "março": 2, abril: 3, maio: 4, junho: 5, julho: 6, agosto: 7, setembro: 8, outubro: 9, novembro: 10, dezembro: 11 };
@@ -5475,13 +5475,12 @@ function projAncora(acum) {
     for (let d = 1; d <= CONFIG.diasNoMes; d++) if (util(d)) { tot++; if (d <= anc) ate++; }
     return { ate, tot };
   };
-  // Âncora D-2; enquanto não há dia útil até D-2 (início de mês com fim de semana/feriado), usa D-1 (04/11/2026, David).
-  let anc = lim(corrente ? hoje.getDate() - 2 : (CONFIG.diaAtual || CONFIG.diasNoMes)), usouD1 = false;
-  let { ate, tot } = calc(anc);
-  if (corrente && !ate) { anc = lim(hoje.getDate() - 1); usouD1 = true; ({ ate, tot } = calc(anc)); }
+  // Âncora D-1 do dado: a mesma para time interno e corretoras.
+  const anc = lim(corrente ? (Number(CONFIG.diaDados) || hoje.getDate() - 1) : (CONFIG.diaAtual || CONFIG.diasNoMes));
+  const { ate, tot } = calc(anc);
   const acAnc = acum(anc), acFim = acum(CONFIG.diasNoMes), agendadas = Math.max(0, acFim - acAnc);
   const proj = ate ? Math.round(acAnc / ate * tot + agendadas) : Math.round(acFim);
-  return { proj, ate, resta: tot - ate, tot, anc, base: acAnc, acFim, agendadas, usouD1 };
+  return { proj, ate, resta: tot - ate, tot, anc, base: acAnc, acFim, agendadas };
 }
 // `serie` (opcional) = vidas por dia do mês (índice = dia-1) da seleção: usa a regra única acima. Sem `serie`, a regra antiga (D-1).
 function hapProjecao(vidasSel, serie) {
@@ -8077,7 +8076,7 @@ function badgeClass(pct, ref) {
 // aplicado aos dias úteis restantes. Fins de semana não recebem projeção.
 const FERIADOS_NACIONAIS_2026 = new Set([
   "2026-01-01", "2026-04-03", "2026-04-21", "2026-05-01", "2026-09-07",
-  "2026-10-12", "2026-11-02", "2026-11-15", "2026-11-20", "2026-12-25",
+  "2026-10-12", "2026-11-02", "2026-11-15", "2026-11-20", "2026-12-25", "2026-12-31",
   "2027-01-01", "2027-03-26", "2027-04-21", "2027-05-01", "2027-09-07",
   "2027-10-12", "2027-11-02", "2027-11-15", "2027-11-20", "2027-12-25"
 ]);
@@ -15277,7 +15276,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       var acS=gCor&&gCor.acumulado;
       if(Array.isArray(acS)&&acS.length){
         var ano=agora.getFullYear(), dnm=cCor.diasNoMes||acS.length;
-        var anc=Math.max(1,Math.min(dnm,agora.getDate()-2));
+        var anc=Math.max(1,Math.min(dnm,Number(cCor.diaDados)||agora.getDate()-1));
         var chave=function(d){return ano+"-"+String(agora.getMonth()+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");};
         var temFer=(typeof FERIADOS_NACIONAIS_2026!=="undefined");
         var util=function(d){var w=(new Date(ano,agora.getMonth(),d)).getDay();return w>=1&&w<=5&&!(temFer&&FERIADOS_NACIONAIS_2026.has(chave(d)));};
@@ -15630,7 +15629,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
 </script>
 
 <!-- PROJ DIAS UTEIS + AGENDADAS — card Projeção Mensal, KPIs por gestor e coluna Projeção do Ranking
-     (pedido do usuário 15/10): proj = (consolidado até D-2 ÷ dias úteis passados) × dias úteis do mês
+     (pedido do usuário 15/10): proj = (consolidado até D-1 ÷ dias úteis passados) × dias úteis do mês
      + vendas JÁ REGISTRADAS para depois da âncora (agendadas). A âncora avança a cada dia, então as
      agendadas descem conforme as vendas vigenciam — sem dupla contagem permanente. Mês não corrente:
      âncora = CONFIG.diaAtual (projeção = realizado). Auto-contido: reaplicar se sumir. -->
@@ -15654,7 +15653,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
 
 <!-- PROJ GRAFICO ALINHADO — linha de Projeção do gráfico Vendas Acumuladas na MESMA régua do card/tabela
      (dias úteis + agendadas, via projTendencia). Wrapper pós-render: recalcula o dataset 'Projeção' com a
-     âncora D-2 e interpola até projTendencia(gestorAtivo) no fim do mês. Auto-contido: reaplicar se sumir. -->
+     âncora D-1 e interpola até projTendencia(gestorAtivo) no fim do mês. Auto-contido: reaplicar se sumir. -->
 <script>
 (function(){
   var MESNUM={janeiro:0,fevereiro:1,"março":2,abril:3,maio:4,junho:5,julho:6,agosto:7,setembro:8,outubro:9,novembro:10,dezembro:11};
@@ -15668,7 +15667,7 @@ e.textContent='DESATUALIZADO — dados até '+d;e.style.display='block'})
       var mIdx=MESNUM[parts[0]], ano=parseInt(parts[1])||(new Date()).getFullYear();
       var hoje=new Date();
       var isCorrente=(mIdx!==undefined&&mIdx===hoje.getMonth()&&ano===hoje.getFullYear());
-      var anc=Math.max(1,Math.min(CONFIG.diasNoMes,isCorrente?(hoje.getDate()-2):(CONFIG.diaAtual||CONFIG.diasNoMes)));
+      var anc=Math.max(1,Math.min(CONFIG.diasNoMes,isCorrente?(Number(CONFIG.diaDados)||hoje.getDate()-1):(CONFIG.diaAtual||CONFIG.diasNoMes)));
       var acAnc=ac(anc);
       var ini=(typeof diaIni!=="undefined")?diaIni:1;
       var rest=Math.max(1,CONFIG.diasNoMes-anc);
